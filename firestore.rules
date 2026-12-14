@@ -2,22 +2,39 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Default deny
+    // Global safety net: default deny
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Helper functions
+    // ---------- Global Primitives & Helpers ----------
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
     function isSuperAdmin() {
-      return isSignedIn() && request.auth.token.email == 'josegregoriourdanetaguadama@gmail.com';
+      return isVerifiedUser()
+        && request.auth.token.email == 'josegregoriourdanetaguadama@gmail.com';
     }
 
     function getUserData() {
@@ -25,7 +42,10 @@ service cloud.firestore {
     }
 
     function hasRole(role) {
-      return isSuperAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().rol == role);
+      return isSuperAdmin()
+        || (isSignedIn()
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && getUserData().rol == role);
     }
 
     function isAdmin() {
@@ -36,75 +56,626 @@ service cloud.firestore {
       return isAdmin() || hasRole('soporte');
     }
 
-    // Users collection
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, field) {
+      return !(field in data) || data[field] == null || data[field] is number;
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] == null || data[field] is bool;
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'nombre', 'correo', 'rol', 'estado'])
+        && data.keys().hasOnly([
+          'id', 'nombre', 'correo', 'telefono', 'rol', 'pais',
+          'documento_identidad', 'nombre_negocio', 'ciudad', 'estado', 'fecha_creacion'
+        ])
+        && isValidId(data.id)
+        && data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 120
+        && data.correo is string && data.correo.size() <= 160
+        && data.rol in ['admin', 'vendedor', 'proveedor', 'soporte']
+        && data.estado in ['activo', 'inactivo']
+        && isOptionalString(data, 'telefono', 40)
+        && (!( 'pais' in data ) || data.pais in ['CO', 'VE'])
+        && isOptionalString(data, 'documento_identidad', 40)
+        && isOptionalString(data, 'nombre_negocio', 140)
+        && isOptionalString(data, 'ciudad', 100)
+        && isOptionalString(data, 'fecha_creacion', 64);
+    }
+
+    function isValidSupplier(data) {
+      return data.keys().hasAll(['id', 'nombre_comercial', 'correo', 'estado'])
+        && data.keys().hasOnly([
+          'id', 'nombre_comercial', 'contacto', 'correo', 'telefono', 'ciudad',
+          'pais', 'tiempo_despacho_horas', 'calificacion', 'estado',
+          'productos_activos_count', 'fecha_creacion'
+        ])
+        && isValidId(data.id)
+        && data.nombre_comercial is string && data.nombre_comercial.size() >= 1 && data.nombre_comercial.size() <= 160
+        && data.correo is string && data.correo.size() <= 160
+        && data.estado in ['activo', 'pendiente', 'inactivo']
+        && isOptionalString(data, 'contacto', 120)
+        && isOptionalString(data, 'telefono', 40)
+        && isOptionalString(data, 'ciudad', 100)
+        && (!( 'pais' in data ) || data.pais in ['CO', 'VE'])
+        && isOptionalNumber(data, 'tiempo_despacho_horas')
+        && isOptionalNumber(data, 'calificacion')
+        && isOptionalNumber(data, 'productos_activos_count')
+        && isOptionalString(data, 'fecha_creacion', 64);
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'proveedor_id', 'nombre', 'categoria',
+          'costo_proveedor', 'inventario_disponible', 'estado'
+        ])
+        && data.keys().hasOnly([
+          'id', 'proveedor_id', 'proveedor_nombre', 'pais', 'moneda', 'nombre',
+          'descripcion', 'categoria', 'imagenes', 'costo_proveedor', 'precio_sugerido',
+          'inventario_disponible', 'variantes', 'tiempo_despacho_estimado',
+          'garantia_meses', 'condiciones_garantia', 'especificaciones', 'estado',
+          'ultima_actualizacion_inventario', 'fecha_creacion', 'es_propio',
+          'tienda_id', 'vendedor_id'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.proveedor_id)
+        && isOptionalString(data, 'proveedor_nombre', 160)
+        && (!( 'pais' in data ) || data.pais in ['CO', 'VE'])
+        && (!( 'moneda' in data ) || data.moneda in ['COP', 'USD'])
+        && data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 180
+        && isOptionalString(data, 'descripcion', 4000)
+        && data.categoria is string && data.categoria.size() >= 1 && data.categoria.size() <= 80
+        && (!( 'imagenes' in data ) || (data.imagenes is list && data.imagenes.size() <= 10 && (data.imagenes.size() == 0 || data.imagenes[0] is string)))
+        && data.costo_proveedor is number && data.costo_proveedor >= 0
+        && isOptionalNumber(data, 'precio_sugerido')
+        && data.inventario_disponible is number && data.inventario_disponible >= 0
+        && (!( 'variantes' in data ) || (data.variantes is list && data.variantes.size() <= 20 && (data.variantes.size() == 0 || data.variantes[0] is string)))
+        && isOptionalString(data, 'tiempo_despacho_estimado', 120)
+        && isOptionalNumber(data, 'garantia_meses')
+        && isOptionalString(data, 'condiciones_garantia', 1000)
+        && (!( 'especificaciones' in data ) || data.especificaciones == null || data.especificaciones is map)
+        && data.estado in ['activo', 'pausado', 'agotado']
+        && isOptionalString(data, 'ultima_actualizacion_inventario', 64)
+        && isOptionalString(data, 'fecha_creacion', 64)
+        && isOptionalBool(data, 'es_propio')
+        && isOptionalString(data, 'tienda_id', 128)
+        && isOptionalString(data, 'vendedor_id', 128);
+    }
+
+    function isValidSavedProduct(data) {
+      return data.keys().hasAll(['id', 'vendedor_id', 'producto_id', 'precio_venta'])
+        && data.keys().hasOnly([
+          'id', 'vendedor_id', 'producto_id', 'pais',
+          'precio_venta', 'margen_estimado', 'notas', 'fecha_guardado'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.vendedor_id)
+        && isValidId(data.producto_id)
+        && (!( 'pais' in data ) || data.pais in ['CO', 'VE'])
+        && data.precio_venta is number && data.precio_venta >= 0
+        && isOptionalNumber(data, 'margen_estimado')
+        && isOptionalString(data, 'notas', 1000)
+        && isOptionalString(data, 'fecha_guardado', 64);
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'id', 'numero_orden', 'vendedor_id', 'proveedor_id', 'producto_id',
+          'cantidad', 'cliente_nombre', 'cliente_telefono', 'direccion_entrega',
+          'precio_cobrado', 'estado'
+        ])
+        && data.keys().hasOnly([
+          'id', 'numero_orden', 'pais', 'moneda', 'vendedor_id', 'vendedor_nombre',
+          'proveedor_id', 'proveedor_nombre', 'producto_id', 'producto_nombre',
+          'producto_imagen', 'variante', 'cantidad', 'cliente_nombre',
+          'cliente_telefono', 'departamento', 'ciudad_entrega', 'direccion_entrega',
+          'precio_cobrado', 'costo_producto', 'costo_envio', 'comision_plataforma',
+          'otros_costos', 'ganancia_estimada', 'costo_envio_confirmado',
+          'metodo_pago', 'estado', 'transportadora', 'numero_guia',
+          'url_seguimiento', 'notas', 'fecha_creacion', 'fecha_actualizacion'
+        ])
+        && isValidId(data.id)
+        && data.numero_orden is string && data.numero_orden.size() >= 1 && data.numero_orden.size() <= 40
+        && (!( 'pais' in data ) || data.pais in ['CO', 'VE'])
+        && (!( 'moneda' in data ) || data.moneda in ['COP', 'USD'])
+        && isValidId(data.vendedor_id)
+        && isOptionalString(data, 'vendedor_nombre', 140)
+        && isValidId(data.proveedor_id)
+        && isOptionalString(data, 'proveedor_nombre', 160)
+        && isValidId(data.producto_id)
+        && isOptionalString(data, 'producto_nombre', 180)
+        && isOptionalString(data, 'producto_imagen', 1000)
+        && isOptionalString(data, 'variante', 100)
+        && data.cantidad is number && data.cantidad >= 1 && data.cantidad <= 1000
+        && data.cliente_nombre is string && data.cliente_nombre.size() >= 1 && data.cliente_nombre.size() <= 140
+        && data.cliente_telefono is string && data.cliente_telefono.size() >= 4 && data.cliente_telefono.size() <= 40
+        && isOptionalString(data, 'departamento', 80)
+        && isOptionalString(data, 'ciudad_entrega', 100)
+        && data.direccion_entrega is string && data.direccion_entrega.size() >= 3 && data.direccion_entrega.size() <= 300
+        && data.precio_cobrado is number && data.precio_cobrado >= 0
+        && isOptionalNumber(data, 'costo_producto')
+        && isOptionalNumber(data, 'costo_envio')
+        && isOptionalNumber(data, 'comision_plataforma')
+        && isOptionalNumber(data, 'otros_costos')
+        && isOptionalNumber(data, 'ganancia_estimada')
+        && isOptionalBool(data, 'costo_envio_confirmado')
+        && (!( 'metodo_pago' in data ) || data.metodo_pago in ['contraentrega', 'transferencia', 'tarjeta', 'billetera_digital'])
+        && data.estado in [
+          'pendiente_confirmacion', 'confirmado', 'en_preparacion',
+          'despachado', 'en_transito', 'entregado', 'novedad', 'cancelado', 'devuelto'
+        ]
+        && isOptionalString(data, 'transportadora', 80)
+        && isOptionalString(data, 'numero_guia', 80)
+        && isOptionalString(data, 'url_seguimiento', 500)
+        && isOptionalString(data, 'notas', 1000)
+        && isOptionalString(data, 'fecha_creacion', 64)
+        && isOptionalString(data, 'fecha_actualizacion', 64);
+    }
+
+    function isValidOrderHistory(data) {
+      return data.keys().hasAll([
+          'id', 'pedido_id', 'estado_anterior', 'estado_nuevo', 'usuario_id', 'fecha'
+        ])
+        && data.keys().hasOnly([
+          'id', 'pedido_id', 'estado_anterior', 'estado_nuevo',
+          'usuario_id', 'usuario_nombre', 'nota', 'fecha'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.pedido_id)
+        && data.estado_anterior is string && data.estado_anterior.size() <= 64
+        && data.estado_nuevo is string && data.estado_nuevo.size() <= 64
+        && data.usuario_id is string && data.usuario_id.size() >= 1 && data.usuario_id.size() <= 128
+        && isOptionalString(data, 'usuario_nombre', 140)
+        && isOptionalString(data, 'nota', 1000)
+        && data.fecha is string && data.fecha.size() <= 64;
+    }
+
+    function isValidIncident(data) {
+      return data.keys().hasAll(['id', 'pedido_id', 'tipo', 'descripcion', 'estado'])
+        && data.keys().hasOnly([
+          'id', 'pedido_id', 'numero_orden', 'tipo', 'descripcion',
+          'estado', 'reportado_por', 'solucion', 'fecha_creacion', 'fecha_resolucion'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.pedido_id)
+        && isOptionalString(data, 'numero_orden', 40)
+        && data.tipo is string && data.tipo.size() <= 64
+        && data.descripcion is string && data.descripcion.size() >= 1 && data.descripcion.size() <= 2000
+        && data.estado in ['abierta', 'en_revision', 'resuelta']
+        && isOptionalString(data, 'reportado_por', 120)
+        && isOptionalString(data, 'solucion', 2000)
+        && isOptionalString(data, 'fecha_creacion', 64)
+        && isOptionalString(data, 'fecha_resolucion', 64);
+    }
+
+    function isValidStore(data) {
+      return data.keys().hasAll(['id', 'vendedor_id', 'nombre_tienda', 'pais', 'moneda', 'activo'])
+        && data.keys().hasOnly([
+          'id', 'vendedor_id', 'nombre_tienda', 'slug', 'slogan', 'descripcion',
+          'pais', 'moneda', 'color_primario', 'banner_tipo', 'logo_url',
+          'whatsapp_contacto', 'instagram_usuario', 'tiktok_usuario',
+          'politica_envio', 'permite_contraentrega', 'activo', 'fecha_creacion'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.vendedor_id)
+        && data.nombre_tienda is string && data.nombre_tienda.size() >= 1 && data.nombre_tienda.size() <= 140
+        && isOptionalString(data, 'slug', 140)
+        && isOptionalString(data, 'slogan', 240)
+        && isOptionalString(data, 'descripcion', 2000)
+        && data.pais in ['CO', 'VE']
+        && data.moneda in ['COP', 'USD']
+        && isOptionalString(data, 'color_primario', 32)
+        && (!( 'banner_tipo' in data ) || data.banner_tipo in ['moderno', 'minimalista', 'comercial'])
+        && isOptionalString(data, 'logo_url', 1000)
+        && isOptionalString(data, 'whatsapp_contacto', 40)
+        && isOptionalString(data, 'instagram_usuario', 80)
+        && isOptionalString(data, 'tiktok_usuario', 80)
+        && isOptionalString(data, 'politica_envio', 500)
+        && isOptionalBool(data, 'permite_contraentrega')
+        && data.activo is bool
+        && isOptionalString(data, 'fecha_creacion', 64);
+    }
+
+    function isValidStoreProduct(data) {
+      return data.keys().hasAll([
+          'id', 'tienda_id', 'vendedor_id', 'producto_id',
+          'precio_venta', 'en_vitrina', 'landing_config'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tienda_id', 'vendedor_id', 'producto_id', 'titulo_personalizado',
+          'precio_venta', 'en_vitrina', 'destacado', 'fecha_agregado', 'landing_config'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.tienda_id)
+        && isValidId(data.vendedor_id)
+        && isValidId(data.producto_id)
+        && isOptionalString(data, 'titulo_personalizado', 200)
+        && data.precio_venta is number && data.precio_venta >= 0
+        && data.en_vitrina is bool
+        && isOptionalBool(data, 'destacado')
+        && isOptionalString(data, 'fecha_agregado', 64)
+        && data.landing_config is map;
+    }
+
+    function isValidPayoutAccount(data) {
+      return data.keys().hasAll([
+          'id', 'user_id', 'pais', 'metodo', 'banco_nombre',
+          'numero_cuenta', 'titular_nombre', 'numero_documento'
+        ])
+        && data.keys().hasOnly([
+          'id', 'user_id', 'user_name', 'user_role', 'pais', 'metodo',
+          'banco_nombre', 'tipo_cuenta', 'numero_cuenta', 'titular_nombre',
+          'tipo_documento', 'numero_documento', 'telefono_contacto',
+          'correo_contacto', 'verificada', 'fecha_actualizacion'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.user_id)
+        && isOptionalString(data, 'user_name', 120)
+        && (!( 'user_role' in data ) || data.user_role in ['admin', 'vendedor', 'proveedor', 'soporte'])
+        && data.pais in ['CO', 'VE']
+        && data.metodo is string && data.metodo.size() >= 1 && data.metodo.size() <= 64
+        && data.banco_nombre is string && data.banco_nombre.size() >= 1 && data.banco_nombre.size() <= 120
+        && (!( 'tipo_cuenta' in data ) || data.tipo_cuenta in ['ahorros', 'corriente', 'digital', 'pago_movil', 'usdt_wallet', 'zelle_email'])
+        && data.numero_cuenta is string && data.numero_cuenta.size() >= 3 && data.numero_cuenta.size() <= 140
+        && data.titular_nombre is string && data.titular_nombre.size() >= 2 && data.titular_nombre.size() <= 140
+        && (!( 'tipo_documento' in data ) || data.tipo_documento in ['CC', 'NIT', 'CE', 'RIF', 'CI', 'PASAPORTE'])
+        && data.numero_documento is string && data.numero_documento.size() >= 3 && data.numero_documento.size() <= 40
+        && isOptionalString(data, 'telefono_contacto', 40)
+        && isOptionalString(data, 'correo_contacto', 160)
+        && isOptionalBool(data, 'verificada')
+        && isOptionalString(data, 'fecha_actualizacion', 64);
+    }
+
+    function isValidWithdrawalRequest(data) {
+      return data.keys().hasAll([
+          'id', 'user_id', 'pais', 'monto', 'moneda', 'metodo', 'estado', 'fecha_solicitud'
+        ])
+        && data.keys().hasOnly([
+          'id', 'user_id', 'user_name', 'user_role', 'pais', 'monto', 'moneda',
+          'metodo', 'cuenta_destino_resumen', 'estado', 'fecha_solicitud',
+          'fecha_pago', 'comprobante_url', 'nota_admin'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.user_id)
+        && isOptionalString(data, 'user_name', 120)
+        && (!( 'user_role' in data ) || data.user_role in ['admin', 'vendedor', 'proveedor', 'soporte'])
+        && data.pais in ['CO', 'VE']
+        && data.monto is number && data.monto > 0
+        && data.moneda in ['COP', 'USD']
+        && data.metodo is string && data.metodo.size() >= 1 && data.metodo.size() <= 120
+        && isOptionalString(data, 'cuenta_destino_resumen', 300)
+        && data.estado in ['pendiente', 'en_proceso', 'aprobado', 'completado', 'rechazado']
+        && data.fecha_solicitud is string && data.fecha_solicitud.size() <= 64
+        && isOptionalString(data, 'fecha_pago', 64)
+        && isOptionalString(data, 'comprobante_url', 240)
+        && isOptionalString(data, 'nota_admin', 500);
+    }
+
+    function isValidPlatformSplitConfig(data) {
+      return data.keys().hasAll([
+          'comision_plataforma_porcentaje', 'monto_minimo_retiro_cop',
+          'monto_minimo_retiro_usd', 'dias_liquidacion'
+        ])
+        && data.keys().hasOnly([
+          'comision_plataforma_porcentaje', 'margen_minimo_proveedor_porcentaje',
+          'margen_sugerido_vendedor_porcentaje', 'monto_minimo_retiro_cop',
+          'monto_minimo_retiro_usd', 'dias_liquidacion',
+          'permite_retiros_anticipados', 'costo_flete_promedio_cop',
+          'costo_flete_promedio_usd'
+        ])
+        && data.comision_plataforma_porcentaje is number && data.comision_plataforma_porcentaje >= 0 && data.comision_plataforma_porcentaje <= 50
+        && isOptionalNumber(data, 'margen_minimo_proveedor_porcentaje')
+        && isOptionalNumber(data, 'margen_sugerido_vendedor_porcentaje')
+        && data.monto_minimo_retiro_cop is number && data.monto_minimo_retiro_cop >= 0
+        && data.monto_minimo_retiro_usd is number && data.monto_minimo_retiro_usd >= 0
+        && data.dias_liquidacion is string && data.dias_liquidacion.size() <= 160
+        && isOptionalBool(data, 'permite_retiros_anticipados')
+        && isOptionalNumber(data, 'costo_flete_promedio_cop')
+        && isOptionalNumber(data, 'costo_flete_promedio_usd');
+    }
+
+    // ---------- Collection Rules ----------
+
+    // Users collection (PII isolated to owner, admin, and support)
     match /users/{userId} {
-      allow get: if isSignedIn() && (isOwner(userId) || isAdmin() || isSupport());
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin() || isSupport());
       allow list: if isAdmin() || isSupport();
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && (isOwner(userId) || isAdmin());
-      allow delete: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().id == request.auth.uid
+        && (incoming().rol in ['vendedor', 'proveedor'] || isSuperAdmin());
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().id == existing().id
+            && incoming().rol == existing().rol
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'nombre', 'correo', 'telefono', 'pais',
+              'documento_identidad', 'nombre_negocio', 'ciudad', 'estado'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
     }
 
     // Suppliers collection
     match /suppliers/{supplierId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isAdmin() || hasRole('proveedor');
-    }
-
-    // Products collection
-    match /products/{productId} {
-      allow read: if isSignedIn();
-      allow create: if isAdmin() || hasRole('proveedor');
-      allow update, delete: if isAdmin() || hasRole('proveedor');
-    }
-
-    // Saved products collection (bookmarked by sellers)
-    match /saved_products/{savedId} {
-      allow read: if isSignedIn() && (resource.data.vendedor_id == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() && request.resource.data.vendedor_id == request.auth.uid;
-      allow update, delete: if isSignedIn() && (resource.data.vendedor_id == request.auth.uid || isAdmin());
-    }
-
-    // Orders collection
-    match /orders/{orderId} {
-      // Sellers can view their own orders; Suppliers can view assigned orders; Admin & Support can view all
-      allow get: if isSignedIn() && (
-        resource.data.vendedor_id == request.auth.uid || 
-        resource.data.proveedor_id == request.auth.uid || 
-        isAdmin() || 
-        isSupport()
-      );
-      
+      allow get: if isSignedIn() && isValidId(supplierId);
       allow list: if isSignedIn();
+      allow create: if isVerifiedUser()
+        && isValidId(supplierId)
+        && isValidSupplier(incoming())
+        && (isAdmin() || hasRole('proveedor') || supplierId == request.auth.uid);
+      allow update: if isVerifiedUser()
+        && isValidId(supplierId)
+        && isValidSupplier(incoming())
+        && incoming().id == existing().id
+        && (
+          isAdmin()
+          || (
+            (hasRole('proveedor') || supplierId == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'nombre_comercial', 'contacto', 'correo', 'telefono', 'ciudad',
+              'pais', 'tiempo_despacho_horas', 'calificacion', 'estado',
+              'productos_activos_count'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(supplierId);
+    }
 
-      allow create: if isSignedIn() && (
-        request.resource.data.vendedor_id == request.auth.uid || 
+    // Products collection (wholesaler catalog + seller-owned items)
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId);
+      allow list: if isSignedIn();
+      allow create: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && (
+          isAdmin()
+          || hasRole('proveedor')
+          || (incoming().es_propio == true && incoming().vendedor_id == request.auth.uid && incoming().proveedor_id == request.auth.uid)
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && (
+          isAdmin()
+          || (
+            (hasRole('proveedor') || existing().proveedor_id == request.auth.uid || existing().vendedor_id == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'nombre', 'descripcion', 'categoria', 'imagenes', 'costo_proveedor',
+              'precio_sugerido', 'inventario_disponible', 'variantes',
+              'tiempo_despacho_estimado', 'garantia_meses', 'condiciones_garantia',
+              'especificaciones', 'estado', 'ultima_actualizacion_inventario'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(productId)
+        && (isAdmin() || existing().proveedor_id == request.auth.uid || existing().vendedor_id == request.auth.uid);
+    }
+
+    // Saved products (seller private catalog bookmarks)
+    match /saved_products/{savedId} {
+      allow get: if isSignedIn() && isValidId(savedId) && (existing().vendedor_id == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().vendedor_id == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(savedId)
+        && isValidSavedProduct(incoming())
+        && incoming().vendedor_id == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(savedId)
+        && isValidSavedProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().vendedor_id == existing().vendedor_id
+        && (existing().vendedor_id == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['pais', 'precio_venta', 'margen_estimado', 'notas']);
+      allow delete: if isVerifiedUser()
+        && isValidId(savedId)
+        && (existing().vendedor_id == request.auth.uid || isAdmin());
+    }
+
+    // Orders & history subcollection
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (
+        existing().vendedor_id == request.auth.uid
+        || existing().proveedor_id == request.auth.uid
+        || isAdmin()
+        || isSupport()
+      );
+      allow list: if isSignedIn() && (
         isAdmin()
+        || isSupport()
+        || existing().vendedor_id == request.auth.uid
+        || existing().proveedor_id == request.auth.uid
       );
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && (incoming().vendedor_id == request.auth.uid || isAdmin());
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().numero_orden == existing().numero_orden
+        && incoming().vendedor_id == existing().vendedor_id
+        && (
+          isAdmin()
+          || isSupport()
+          || (
+            existing().estado != 'entregado'
+            && existing().estado != 'cancelado'
+            && (existing().vendedor_id == request.auth.uid || existing().proveedor_id == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'estado', 'transportadora', 'numero_guia', 'url_seguimiento',
+              'costo_envio', 'costo_envio_confirmado', 'comision_plataforma',
+              'ganancia_estimada', 'notas', 'fecha_actualizacion'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
 
-      // Updates: Sellers can edit before dispatch, suppliers can update status/shipping, admins/support can manage
-      allow update: if isSignedIn() && (
-        isAdmin() || 
-        isSupport() || 
-        resource.data.vendedor_id == request.auth.uid || 
-        resource.data.proveedor_id == request.auth.uid
-      );
-
-      allow delete: if isAdmin();
-
-      // Subcollection: order history
       match /history/{historyId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn();
+        allow get: if isSignedIn() && isValidId(orderId) && isValidId(historyId) && (
+          isAdmin()
+          || isSupport()
+          || get(/databases/$(database)/documents/orders/$(orderId)).data.vendedor_id == request.auth.uid
+          || get(/databases/$(database)/documents/orders/$(orderId)).data.proveedor_id == request.auth.uid
+        );
+        allow list: if isSignedIn() && isValidId(orderId) && (
+          isAdmin()
+          || isSupport()
+          || get(/databases/$(database)/documents/orders/$(orderId)).data.vendedor_id == request.auth.uid
+          || get(/databases/$(database)/documents/orders/$(orderId)).data.proveedor_id == request.auth.uid
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(historyId)
+          && isValidOrderHistory(incoming())
+          && incoming().pedido_id == orderId
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && (
+            isAdmin()
+            || isSupport()
+            || get(/databases/$(database)/documents/orders/$(orderId)).data.vendedor_id == request.auth.uid
+            || get(/databases/$(database)/documents/orders/$(orderId)).data.proveedor_id == request.auth.uid
+          );
+        allow update, delete: if isAdmin() && isValidId(orderId) && isValidId(historyId);
       }
     }
 
     // Incidents collection
     match /incidents/{incidentId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && (isAdmin() || isSupport());
-      allow delete: if isAdmin();
+      allow get: if isSignedIn() && isValidId(incidentId);
+      allow list: if isSignedIn();
+      allow create: if isVerifiedUser()
+        && isValidId(incidentId)
+        && isValidIncident(incoming())
+        && exists(/databases/$(database)/documents/orders/$(incoming().pedido_id));
+      allow update: if isVerifiedUser()
+        && isValidId(incidentId)
+        && isValidIncident(incoming())
+        && incoming().id == existing().id
+        && incoming().pedido_id == existing().pedido_id
+        && (isAdmin() || isSupport())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['estado', 'solucion', 'fecha_resolucion']);
+      allow delete: if isAdmin() && isValidId(incidentId);
+    }
+
+    // Seller storefronts
+    match /stores/{storeId} {
+      allow get: if isSignedIn() && isValidId(storeId);
+      allow list: if isSignedIn();
+      allow create: if isVerifiedUser()
+        && isValidId(storeId)
+        && isValidStore(incoming())
+        && (incoming().vendedor_id == request.auth.uid || isAdmin());
+      allow update: if isVerifiedUser()
+        && isValidId(storeId)
+        && isValidStore(incoming())
+        && incoming().id == existing().id
+        && incoming().vendedor_id == existing().vendedor_id
+        && (existing().vendedor_id == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nombre_tienda', 'slug', 'slogan', 'descripcion', 'pais', 'moneda',
+          'color_primario', 'banner_tipo', 'logo_url', 'whatsapp_contacto',
+          'instagram_usuario', 'tiktok_usuario', 'politica_envio',
+          'permite_contraentrega', 'activo'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(storeId)
+        && (existing().vendedor_id == request.auth.uid || isAdmin());
+    }
+
+    // Products exhibited in seller storefronts
+    match /store_products/{spId} {
+      allow get: if isSignedIn() && isValidId(spId);
+      allow list: if isSignedIn();
+      allow create: if isVerifiedUser()
+        && isValidId(spId)
+        && isValidStoreProduct(incoming())
+        && (incoming().vendedor_id == request.auth.uid || isAdmin())
+        && exists(/databases/$(database)/documents/stores/$(incoming().tienda_id));
+      allow update: if isVerifiedUser()
+        && isValidId(spId)
+        && isValidStoreProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().tienda_id == existing().tienda_id
+        && incoming().vendedor_id == existing().vendedor_id
+        && (existing().vendedor_id == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titulo_personalizado', 'precio_venta', 'en_vitrina', 'destacado', 'landing_config'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(spId)
+        && (existing().vendedor_id == request.auth.uid || isAdmin());
+    }
+
+    // Payout accounts (strictly private bank/wallet PII)
+    match /payout_accounts/{accountId} {
+      allow get: if isSignedIn() && isValidId(accountId) && (existing().user_id == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().user_id == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(accountId)
+        && isValidPayoutAccount(incoming())
+        && (incoming().user_id == request.auth.uid || isAdmin());
+      allow update: if isVerifiedUser()
+        && isValidId(accountId)
+        && isValidPayoutAccount(incoming())
+        && incoming().id == existing().id
+        && incoming().user_id == existing().user_id
+        && (existing().user_id == request.auth.uid || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'user_name', 'user_role', 'pais', 'metodo', 'banco_nombre',
+          'tipo_cuenta', 'numero_cuenta', 'titular_nombre', 'tipo_documento',
+          'numero_documento', 'telefono_contacto', 'correo_contacto',
+          'verificada', 'fecha_actualizacion'
+        ]);
+      allow delete: if isAdmin() && isValidId(accountId);
+    }
+
+    // Withdrawal requests
+    match /withdrawal_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (existing().user_id == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || existing().user_id == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidWithdrawalRequest(incoming())
+        && (incoming().user_id == request.auth.uid || isAdmin())
+        && (incoming().estado in ['pendiente', 'en_proceso'] || isAdmin());
+      allow update: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidWithdrawalRequest(incoming())
+        && isAdmin()
+        && existing().estado != 'completado'
+        && existing().estado != 'rechazado'
+        && incoming().id == existing().id
+        && incoming().user_id == existing().user_id
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'estado', 'nota_admin', 'comprobante_url', 'fecha_pago'
+        ]);
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // System global configuration (platform split, min withdrawal)
+    match /system_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(configId) && isValidPlatformSplitConfig(incoming());
+      allow delete: if isAdmin() && isValidId(configId);
     }
   }
 }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Product, GeminiCopyRequest, GeminiCopyResponse } from '../types';
+import { Product, GeminiCopyRequest, GeminiCopyResponse, CountryCode } from '../types';
+import { useApp } from '../context/AppContext';
 import {
   Sparkles,
   Copy,
@@ -21,6 +22,9 @@ interface Props {
 }
 
 export const GeminiCopyModal: React.FC<Props> = ({ product, onClose }) => {
+  const { currentCountry } = useApp();
+  const prodCountry: CountryCode =
+    product.pais || (product.id.startsWith('prod-ven') ? 'VE' : currentCountry);
   const [formato, setFormato] = useState<GeminiCopyRequest['formato']>('descripcion_tienda');
   const [tono, setTono] = useState<GeminiCopyRequest['tono']>('persuasivo');
   const [loading, setLoading] = useState(false);
@@ -69,7 +73,7 @@ export const GeminiCopyModal: React.FC<Props> = ({ product, onClose }) => {
     { id: 'persuasivo', label: 'Persuasivo y vendedor' },
     { id: 'profesional_directo', label: 'Profesional y directo' },
     { id: 'urgencia_oferta', label: 'Urgencia (Oferta / Stock)' },
-    { id: 'cercano_amigable', label: 'Cercano y colombiano' },
+    { id: 'cercano_amigable', label: 'Cercano y amigable (CO/VE)' },
   ];
 
   const handleGenerate = async () => {
@@ -77,6 +81,7 @@ export const GeminiCopyModal: React.FC<Props> = ({ product, onClose }) => {
     setError(null);
     try {
       const payload: GeminiCopyRequest = {
+        pais: prodCountry,
         producto: {
           nombre: product.nombre,
           descripcion: product.descripcion,
@@ -216,7 +221,7 @@ export const GeminiCopyModal: React.FC<Props> = ({ product, onClose }) => {
               {loading ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Generando con Gemini 3.8 Flash...</span>
+                  <span>Generando con Gemini Flash...</span>
                 </>
               ) : (
                 <>

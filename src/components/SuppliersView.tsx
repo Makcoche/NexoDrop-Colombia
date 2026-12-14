@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Supplier, Product } from '../types';
+import { Supplier, Product, CountryCode } from '../types';
 import { useApp } from '../context/AppContext';
-import { formatCOP, formatMoney, formatDateCO } from '../utils/formatters';
+import { formatMoney, formatDateCO } from '../utils/formatters';
 import {
   Building2,
   PlusCircle,
@@ -10,7 +10,6 @@ import {
   MapPin,
   Clock,
   Star,
-  CheckCircle2,
   X,
   Package,
 } from 'lucide-react';
@@ -30,20 +29,34 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
   const [contacto, setContacto] = useState('');
   const [correo, setCorreo] = useState('');
   const [telefono, setTelefono] = useState('');
-  const [ciudad, setCiudad] = useState('Bogotá D.C.');
+  const [supPais, setSupPais] = useState<CountryCode>(currentCountry);
+  const [ciudad, setCiudad] = useState(currentCountry === 'VE' ? 'Caracas' : 'Bogotá D.C.');
   const [tiempoDespacho, setTiempoDespacho] = useState(24);
 
   // New product form
   const [prodNombre, setProdNombre] = useState('');
   const [prodDesc, setProdDesc] = useState('');
   const [prodCat, setProdCat] = useState('Hogar y Tecnología');
-  const [prodCosto, setProdCosto] = useState<number>(35000);
-  const [prodSugerido, setProdSugerido] = useState<number>(75000);
+  const [prodCosto, setProdCosto] = useState<number>(currentCountry === 'VE' ? 15 : 35000);
+  const [prodSugerido, setProdSugerido] = useState<number>(currentCountry === 'VE' ? 35 : 75000);
   const [prodStock, setProdStock] = useState<number>(100);
   const [prodVariantes, setProdVariantes] = useState('Negro, Blanco');
-  const [prodImg, setProdImg] = useState(
+  const [prodImg] = useState(
     'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80'
   );
+
+  const openSupplierModal = () => {
+    setSupPais(currentCountry);
+    setCiudad(currentCountry === 'VE' ? 'Caracas' : 'Bogotá D.C.');
+    setShowAddSupplierModal(true);
+  };
+
+  const openAddProductModal = (sup: Supplier) => {
+    const sCountry: CountryCode = sup.pais || (sup.id.startsWith('prov-ven') ? 'VE' : 'CO');
+    setProdCosto(sCountry === 'VE' ? 15 : 35000);
+    setProdSugerido(sCountry === 'VE' ? 35 : 75000);
+    setShowAddProductModal(sup.id);
+  };
 
   const handleCreateSupplier = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,7 +66,8 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
       contacto: contacto.trim(),
       correo: correo.trim(),
       telefono: telefono.trim(),
-      ciudad,
+      ciudad: ciudad.trim(),
+      pais: supPais,
       tiempo_despacho_horas: tiempoDespacho,
       calificacion: 4.8,
       estado: 'activo',
@@ -68,9 +82,12 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
   const handleCreateProduct = async (e: React.FormEvent, supplier: Supplier) => {
     e.preventDefault();
     if (!prodNombre.trim() || prodCosto <= 0) return;
+    const sCountry: CountryCode = supplier.pais || (supplier.id.startsWith('prov-ven') ? 'VE' : 'CO');
     await addProduct({
       proveedor_id: supplier.id,
       proveedor_nombre: supplier.nombre_comercial,
+      pais: sCountry,
+      moneda: sCountry === 'VE' ? 'USD' : 'COP',
       nombre: prodNombre.trim(),
       descripcion: prodDesc.trim(),
       categoria: prodCat,
@@ -98,14 +115,14 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
             Directorio de Proveedores Mayoristas
           </h1>
           <p className="text-xs text-zinc-500">
-            Proveedores verificados con bodegas y despachos directos en Bogotá, Medellín, Cali y Santander.
+            Proveedores verificados con bodegas en Colombia (Bogotá, Medellín, Cali, Bucaramanga) y Venezuela (Caracas, Valencia).
           </p>
         </div>
 
         {(currentRole === 'admin' || currentRole === 'proveedor') && (
           <button
-            onClick={() => setShowAddSupplierModal(true)}
-            className="flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xs transition-colors self-start sm:self-auto"
+            onClick={openSupplierModal}
+            className="flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xs transition-colors self-start sm:self-auto cursor-pointer"
           >
             <PlusCircle className="w-4 h-4 text-emerald-400" />
             <span>Registrar Nuevo Proveedor</span>
@@ -116,6 +133,7 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
       {/* Supplier Cards Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {suppliers.map((sup) => {
+          const supCountry: CountryCode = sup.pais || (sup.id.startsWith('prov-ven') ? 'VE' : 'CO');
           const supplierProducts = products.filter((p) => p.proveedor_id === sup.id);
           const supplierOrdersCount = orders.filter((o) => o.proveedor_id === sup.id).length;
 
@@ -130,6 +148,9 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-bold text-base text-zinc-900">{sup.nombre_comercial}</h3>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-200">
+                        {supCountry}
+                      </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                         {sup.estado}
                       </span>
@@ -172,8 +193,8 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
                     <span>Productos en catálogo ({supplierProducts.length})</span>
                     {(currentRole === 'admin' || currentRole === 'proveedor') && (
                       <button
-                        onClick={() => setShowAddProductModal(sup.id)}
-                        className="text-[11px] text-emerald-700 hover:text-emerald-800 font-semibold lowercase"
+                        onClick={() => openAddProductModal(sup)}
+                        className="text-[11px] text-emerald-700 hover:text-emerald-800 font-semibold lowercase cursor-pointer"
                       >
                         + agregar producto
                       </button>
@@ -181,22 +202,25 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
                   </div>
 
                   <div className="space-y-1.5">
-                    {supplierProducts.map((p) => (
-                      <div
-                        key={p.id}
-                        onClick={() => onOpenProductDetail(p)}
-                        className="flex items-center justify-between p-2 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-xs border border-zinc-150 cursor-pointer transition-colors"
-                      >
-                        <div className="flex items-center gap-2 truncate pr-2">
-                          <img src={p.imagenes[0]} alt="" className="w-7 h-7 rounded object-cover" />
-                          <span className="font-semibold text-zinc-800 truncate">{p.nombre}</span>
+                    {supplierProducts.map((p) => {
+                      const prodCountry: CountryCode = p.pais || supCountry;
+                      return (
+                        <div
+                          key={p.id}
+                          onClick={() => onOpenProductDetail(p)}
+                          className="flex items-center justify-between p-2 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-xs border border-zinc-150 cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-center gap-2 truncate pr-2">
+                            <img src={p.imagenes[0]} alt="" className="w-7 h-7 rounded object-cover" />
+                            <span className="font-semibold text-zinc-800 truncate">{p.nombre}</span>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <strong className="text-zinc-900">{formatMoney(p.costo_proveedor, prodCountry)}</strong>
+                            <span className="block text-[10px] text-emerald-600">Stock: {p.inventario_disponible}</span>
+                          </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          <strong className="text-zinc-900">{formatMoney(p.costo_proveedor, currentCountry)}</strong>
-                          <span className="block text-[10px] text-emerald-600">Stock: {p.inventario_disponible}</span>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -236,6 +260,21 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
+                  <label className="block font-semibold text-zinc-700 mb-1">País de Bodega *</label>
+                  <select
+                    value={supPais}
+                    onChange={(e) => {
+                      const nextP = e.target.value as CountryCode;
+                      setSupPais(nextP);
+                      setCiudad(nextP === 'VE' ? 'Caracas' : 'Bogotá D.C.');
+                    }}
+                    className="w-full p-2 bg-zinc-50 border border-zinc-200 rounded-lg text-sm font-semibold"
+                  >
+                    <option value="CO">Colombia (COP)</option>
+                    <option value="VE">Venezuela (USD)</option>
+                  </select>
+                </div>
+                <div>
                   <label className="block font-semibold text-zinc-700 mb-1">Persona de Contacto</label>
                   <input
                     type="text"
@@ -245,16 +284,17 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
                     className="w-full p-2 bg-zinc-50 border border-zinc-200 rounded-lg text-sm"
                   />
                 </div>
-                <div>
-                  <label className="block font-semibold text-zinc-700 mb-1">Ciudad Bodega</label>
-                  <input
-                    type="text"
-                    required
-                    value={ciudad}
-                    onChange={(e) => setCiudad(e.target.value)}
-                    className="w-full p-2 bg-zinc-50 border border-zinc-200 rounded-lg text-sm"
-                  />
-                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-zinc-700 mb-1">Ciudad Bodega *</label>
+                <input
+                  type="text"
+                  required
+                  value={ciudad}
+                  onChange={(e) => setCiudad(e.target.value)}
+                  className="w-full p-2 bg-zinc-50 border border-zinc-200 rounded-lg text-sm"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -263,7 +303,7 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
                   <input
                     type="email"
                     required
-                    placeholder="pedidos@empresa.co"
+                    placeholder="pedidos@empresa.com"
                     value={correo}
                     onChange={(e) => setCorreo(e.target.value)}
                     className="w-full p-2 bg-zinc-50 border border-zinc-200 rounded-lg text-sm"
@@ -273,7 +313,7 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
                   <label className="block font-semibold text-zinc-700 mb-1">Teléfono / WhatsApp</label>
                   <input
                     type="tel"
-                    placeholder="+57 300 123 4567"
+                    placeholder={supPais === 'VE' ? '+58 412 123 4567' : '+57 300 123 4567'}
                     value={telefono}
                     onChange={(e) => setTelefono(e.target.value)}
                     className="w-full p-2 bg-zinc-50 border border-zinc-200 rounded-lg text-sm"
@@ -327,6 +367,8 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
             {(() => {
               const sup = suppliers.find((s) => s.id === showAddProductModal);
               if (!sup) return null;
+              const sCountry: CountryCode = sup.pais || (sup.id.startsWith('prov-ven') ? 'VE' : 'CO');
+              const isSupVE = sCountry === 'VE';
 
               return (
                 <form onSubmit={(e) => handleCreateProduct(e, sup)} className="space-y-3 text-xs">
@@ -354,10 +396,12 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Costo Proveedor (COP) *</label>
+                      <label className="block font-semibold text-zinc-700 mb-1">
+                        Costo Proveedor ({isSupVE ? 'USD' : 'COP'}) *
+                      </label>
                       <input
                         type="number"
-                        step="1000"
+                        step={isSupVE ? '0.5' : '1000'}
                         required
                         value={prodCosto}
                         onChange={(e) => setProdCosto(Number(e.target.value) || 0)}
@@ -365,10 +409,12 @@ export const SuppliersView: React.FC<Props> = ({ onOpenProductDetail }) => {
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-zinc-700 mb-1">Precio Sugerido (COP)</label>
+                      <label className="block font-semibold text-zinc-700 mb-1">
+                        Precio Sugerido ({isSupVE ? 'USD' : 'COP'})
+                      </label>
                       <input
                         type="number"
-                        step="1000"
+                        step={isSupVE ? '0.5' : '1000'}
                         value={prodSugerido}
                         onChange={(e) => setProdSugerido(Number(e.target.value) || 0)}
                         className="w-full p-2 bg-zinc-50 border border-zinc-200 rounded-lg text-sm font-bold"

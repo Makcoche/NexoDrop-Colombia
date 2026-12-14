@@ -41,12 +41,14 @@ export const AddOwnProductModal: React.FC<Props> = ({ onClose, onSuccess }) => {
   } = useApp();
 
   const store = getSellerStore();
+  const marketCountry = store?.pais || currentCountry;
+  const isVE = marketCountry === 'VE';
 
   const [nombre, setNombre] = useState('');
   const [categoria, setCategoria] = useState('Tecnología');
   const [descripcion, setDescripcion] = useState('');
-  const [costoBase, setCostoBase] = useState<number>(35000);
-  const [precioVenta, setPrecioVenta] = useState<number>(79900);
+  const [costoBase, setCostoBase] = useState<number>(isVE ? 15 : 35000);
+  const [precioVenta, setPrecioVenta] = useState<number>(isVE ? 35 : 79900);
   const [stock, setStock] = useState<number>(25);
   const [variantesInput, setVariantesInput] = useState('Negro, Blanco, Azul');
   const [imageUrl, setImageUrl] = useState(PRESET_SAMPLE_IMAGES[0].url);
@@ -59,7 +61,7 @@ export const AddOwnProductModal: React.FC<Props> = ({ onClose, onSuccess }) => {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const margin = calculateMargin(precioVenta, costoBase, 15000);
+  const margin = calculateMargin(precioVenta, costoBase, undefined, marketCountry);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -213,12 +215,12 @@ export const AddOwnProductModal: React.FC<Props> = ({ onClose, onSuccess }) => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-bold text-zinc-800 mb-1">
-                  Tu Costo de Compra / Base
+                  Tu Costo de Compra / Base ({isVE ? 'USD' : 'COP'})
                 </label>
                 <input
                   type="number"
                   min={0}
-                  step={currentCountry === 'CO' ? '500' : '1'}
+                  step={isVE ? '0.5' : '500'}
                   value={costoBase}
                   onChange={(e) => setCostoBase(Number(e.target.value))}
                   className="w-full text-xs font-semibold p-3 bg-zinc-50 border border-zinc-300 rounded-2xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -228,12 +230,12 @@ export const AddOwnProductModal: React.FC<Props> = ({ onClose, onSuccess }) => {
 
               <div>
                 <label className="block text-xs font-bold text-zinc-800 mb-1">
-                  Precio de Venta al Cliente *
+                  Precio de Venta al Cliente ({isVE ? 'USD' : 'COP'}) *
                 </label>
                 <input
                   type="number"
                   min={costoBase}
-                  step={currentCountry === 'CO' ? '500' : '1'}
+                  step={isVE ? '0.5' : '500'}
                   value={precioVenta}
                   onChange={(e) => setPrecioVenta(Number(e.target.value))}
                   className="w-full text-xs font-extrabold text-emerald-800 p-3 bg-zinc-50 border border-zinc-300 rounded-2xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -261,19 +263,19 @@ export const AddOwnProductModal: React.FC<Props> = ({ onClose, onSuccess }) => {
               <div>
                 <p className="text-[10px] text-emerald-800 font-medium">Costo de tu Producto</p>
                 <p className="text-xs font-bold text-zinc-800 mt-0.5">
-                  {formatMoney(costoBase, currentCountry)}
+                  {formatMoney(costoBase, marketCountry)}
                 </p>
               </div>
               <div>
                 <p className="text-[10px] text-emerald-800 font-medium">Envío + Plataforma</p>
                 <p className="text-xs font-bold text-zinc-800 mt-0.5">
-                  {formatMoney(margin.envio + margin.comisionPlataforma, currentCountry)}
+                  {formatMoney(margin.envio + margin.comisionPlataforma, marketCountry)}
                 </p>
               </div>
               <div>
                 <p className="text-[10px] text-emerald-900 font-bold">Tu Ganancia Neta</p>
                 <p className="text-xs font-black text-emerald-700 mt-0.5">
-                  +{formatMoney(margin.gananciaEstimada, currentCountry)} ({margin.margenPorcentaje}%)
+                  +{formatMoney(margin.gananciaEstimada, marketCountry)} ({margin.margenPorcentaje}%)
                 </p>
               </div>
             </div>

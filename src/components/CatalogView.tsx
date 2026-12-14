@@ -53,6 +53,17 @@ export const CatalogView: React.FC<Props> = ({
   const [sortBy, setSortBy] = useState<'recientes' | 'precio_menor' | 'precio_mayor' | 'margen_mayor'>('recientes');
   const [addToStoreProduct, setAddToStoreProduct] = useState<Product | null>(null);
 
+  React.useEffect(() => {
+    setSelectedCountryFilter(currentCountry);
+    setMaxPrice('');
+    setMinPrice('');
+  }, [currentCountry]);
+
+  const getProductCountry = (p: Product): CountryCode => {
+    if (p.pais) return p.pais;
+    return p.proveedor_id.startsWith('prov-ven') || p.id.startsWith('prod-ven') ? 'VE' : 'CO';
+  };
+
   // Extract categories
   const categories = useMemo(() => {
     const set = new Set(products.map((p) => p.categoria));
@@ -63,7 +74,6 @@ export const CatalogView: React.FC<Props> = ({
   const filteredProducts = useMemo(() => {
     return products
       .filter((p) => {
-        // Search
         if (
           searchTerm.trim() &&
           !p.nombre.toLowerCase().includes(searchTerm.toLowerCase()) &&
@@ -73,30 +83,21 @@ export const CatalogView: React.FC<Props> = ({
           return false;
         }
 
-        // Country filter
-        if (selectedCountryFilter === 'CO') {
-          const isCol = !p.proveedor_id.startsWith('prov-ven') && !p.id.startsWith('prod-ven');
-          if (!isCol) return false;
-        } else if (selectedCountryFilter === 'VE') {
-          const isVen = p.proveedor_id.startsWith('prov-ven') || p.id.startsWith('prod-ven');
-          if (!isVen) return false;
-        }
+        const prodCountry = getProductCountry(p);
+        if (selectedCountryFilter === 'CO' && prodCountry !== 'CO') return false;
+        if (selectedCountryFilter === 'VE' && prodCountry !== 'VE') return false;
 
-        // Category
         if (selectedCategory !== 'todas' && p.categoria !== selectedCategory) {
           return false;
         }
 
-        // Supplier
         if (selectedSupplier !== 'todos' && p.proveedor_id !== selectedSupplier) {
           return false;
         }
 
-        // Stock
         if (selectedStockStatus === 'en_stock' && p.inventario_disponible <= 0) return false;
         if (selectedStockStatus === 'mas_de_50' && p.inventario_disponible < 50) return false;
 
-        // Price range
         if (minPrice !== '' && p.costo_proveedor < minPrice) return false;
         if (maxPrice !== '' && p.costo_proveedor > maxPrice) return false;
 
@@ -112,7 +113,17 @@ export const CatalogView: React.FC<Props> = ({
         }
         return new Date(b.fecha_creacion).getTime() - new Date(a.fecha_creacion).getTime();
       });
-  }, [products, searchTerm, selectedCategory, selectedSupplier, selectedStockStatus, minPrice, maxPrice, sortBy]);
+  }, [
+    products,
+    searchTerm,
+    selectedCountryFilter,
+    selectedCategory,
+    selectedSupplier,
+    selectedStockStatus,
+    minPrice,
+    maxPrice,
+    sortBy,
+  ]);
 
   return (
     <div className="space-y-6">
@@ -236,12 +247,12 @@ export const CatalogView: React.FC<Props> = ({
           {/* Price Range */}
           <div>
             <label className="block text-[11px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">
-              Costo Máx. Proveedor
+              Costo Máx. ({selectedCountryFilter === 'VE' ? 'USD' : 'COP'})
             </label>
             <input
               type="number"
-              step="5000"
-              placeholder="Ej. 50000 COP"
+              step={selectedCountryFilter === 'VE' ? '5' : '5000'}
+              placeholder={selectedCountryFilter === 'VE' ? 'Ej. 25 USD' : 'Ej. 50000 COP'}
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value ? Number(e.target.value) : '')}
               className="w-full text-xs p-2 bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-800 focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -291,9 +302,9 @@ export const CatalogView: React.FC<Props> = ({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredProducts.map((prod) => {
-            const isSaved = savedProducts.some((s) => s.producto_id === prod.id);
-            const precioVentaSugerido = prod.precio_sugerido || prod.costo_proveedor * 1.8;
-            const margin = calculateMargin(precioVentaSugerido, prod.costo_proveedor, 15000);
+            const prodCountry = getProductCountry(prod);
+            const precioVentaSugerido = prod.precio_sugerido || Math.round(prod.costo_proveedor * 1.8);
+            const margin = calculateMargin(precioVentaSugerido, prod.costo_proveedor, undefined, prodCountry);
 
             return (
               <div
@@ -308,8 +319,21 @@ export const CatalogView: React.FC<Props> = ({
                       alt={prod.nombre}
                       className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300"
                     />
-                    <div className="absolute top-2.5 left-2.5 bg-zinc-900/80 backdrop-blur-xs text-white text-[10px] font-semibold px-2 py-0.5 rounded">
-                      {prod.categoria}
+                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                      <span className="bg-zinc-900/80 backdrop-blur-xs text-white text-[10px] font-semibold px-2 py-0.5 rounded">
+                        {prod.categoria}
+                      </span>
+                      <span className="bg-white/95 text-zinc-900 text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 shadow-xs">
+                        {prodCountry === 'VE' ? (
+                          <>
+                            <VenezuelaFlag className="w-3 h-2 inline" /> VE
+                          </>
+                        ) : (
+                          <>
+                            <ColombiaFlag className="w-3 h-2 inline" /> CO
+                          </>
+                        )}
+                      </span>
                     </div>
                     <div className="absolute top-2.5 right-2.5 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-xs">
                       Stock: {prod.inventario_disponible}
@@ -350,15 +374,15 @@ export const CatalogView: React.FC<Props> = ({
                     <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-150 space-y-1.5">
                       <div className="flex justify-between items-center text-xs">
                         <span className="text-zinc-500">Costo proveedor:</span>
-                        <strong className="text-zinc-900 font-bold">{formatMoney(prod.costo_proveedor, currentCountry)}</strong>
+                        <strong className="text-zinc-900 font-bold">{formatMoney(prod.costo_proveedor, prodCountry)}</strong>
                       </div>
                       <div className="flex justify-between items-center text-xs">
                         <span className="text-zinc-500">Precio sugerido:</span>
-                        <span className="text-zinc-700 font-medium">{formatMoney(precioVentaSugerido, currentCountry)}</span>
+                        <span className="text-zinc-700 font-medium">{formatMoney(precioVentaSugerido, prodCountry)}</span>
                       </div>
                       <div className="flex justify-between items-center pt-1.5 border-t border-zinc-200 text-xs">
                         <span className="font-semibold text-emerald-950">Ganancia est.:</span>
-                        <span className="font-black text-emerald-700">{formatMoney(margin.gananciaEstimada, currentCountry)}</span>
+                        <span className="font-black text-emerald-700">{formatMoney(margin.gananciaEstimada, prodCountry)}</span>
                       </div>
                     </div>
                   </div>

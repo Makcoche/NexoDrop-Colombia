@@ -71,7 +71,7 @@ export const SavedProductsView: React.FC<Props> = ({
             Productos Guardados y Precios Personalizados
           </h1>
           <p className="text-xs text-zinc-500">
-            Artículos guardados por tu negocio con tu precio de venta final definido y margen estimado en COP.
+            Artículos guardados por tu negocio con tu precio de venta final definido y margen estimado en COP o USD.
           </p>
         </div>
         <div className="text-xs font-semibold px-3 py-1.5 bg-zinc-100 rounded-lg text-zinc-700">
@@ -100,7 +100,10 @@ export const SavedProductsView: React.FC<Props> = ({
             const product = products.find((p) => p.id === saved.producto_id);
             if (!product) return null;
 
-            const margin = calculateMargin(saved.precio_venta, product.costo_proveedor, 15000);
+            const prodCountry =
+              product.pais ||
+              (product.id.startsWith('prod-ven') || product.proveedor_id.startsWith('prov-ven') ? 'VE' : 'CO');
+            const margin = calculateMargin(saved.precio_venta, product.costo_proveedor, undefined, prodCountry);
 
             return (
               <div
@@ -119,7 +122,7 @@ export const SavedProductsView: React.FC<Props> = ({
                     <div className="flex-1 space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-100 text-zinc-700">
-                          {product.categoria}
+                          {product.categoria} • {prodCountry}
                         </span>
                         <button
                           onClick={() => removeSavedProduct(saved.id)}
@@ -145,7 +148,7 @@ export const SavedProductsView: React.FC<Props> = ({
                   <div className="mt-4 p-3.5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-zinc-600">Costo del proveedor:</span>
-                      <strong className="text-xs text-zinc-900">{formatCOP(product.costo_proveedor)}</strong>
+                      <strong className="text-xs text-zinc-900">{formatMoney(product.costo_proveedor, prodCountry)}</strong>
                     </div>
 
                     {/* Editable Selling Price */}
@@ -155,7 +158,7 @@ export const SavedProductsView: React.FC<Props> = ({
                         <div className="flex items-center gap-1.5">
                           <input
                             type="number"
-                            step="1000"
+                            step={prodCountry === 'CO' ? '1000' : '1'}
                             value={editPrice}
                             onChange={(e) => setEditPrice(Number(e.target.value) || 0)}
                             className="w-24 px-2 py-0.5 text-xs font-bold bg-white border border-emerald-400 rounded focus:outline-hidden"
@@ -169,7 +172,7 @@ export const SavedProductsView: React.FC<Props> = ({
                         </div>
                       ) : (
                         <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-black text-zinc-900">{formatCOP(saved.precio_venta)}</span>
+                          <span className="text-sm font-black text-zinc-900">{formatMoney(saved.precio_venta, prodCountry)}</span>
                           <button
                             onClick={() => handleStartEdit(saved)}
                             className="p-1 text-zinc-400 hover:text-emerald-700"
@@ -185,7 +188,7 @@ export const SavedProductsView: React.FC<Props> = ({
                     <div className="flex items-center justify-between border-t border-emerald-200 pt-2 text-xs font-bold">
                       <span className="text-emerald-950">Ganancia orientativa neta:</span>
                       <span className="text-emerald-700 font-black text-sm">
-                        {formatCOP(margin.gananciaEstimada)} ({margin.margenPorcentaje}%)
+                        {formatMoney(margin.gananciaEstimada, prodCountry)} ({margin.margenPorcentaje}%)
                       </span>
                     </div>
                   </div>

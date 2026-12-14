@@ -38,9 +38,12 @@ export const ProductDetailModal: React.FC<Props> = ({
     savedProducts,
     removeSavedProduct,
     calculateMargin,
-    currentUser,
-    currentCountry,
+    platformSplitConfig,
   } = useApp();
+
+  const prodCountry =
+    product.pais ||
+    (product.id.startsWith('prod-ven') || product.proveedor_id.startsWith('prov-ven') ? 'VE' : 'CO');
 
   const [activeImage, setActiveImage] = useState(product.imagenes[0] || '');
   const [selectedVariant, setSelectedVariant] = useState(product.variantes[0] || 'Estándar');
@@ -52,7 +55,7 @@ export const ProductDetailModal: React.FC<Props> = ({
   const isSaved = savedProducts.some((s) => s.producto_id === product.id);
   const existingSaved = savedProducts.find((s) => s.producto_id === product.id);
 
-  const margin = calculateMargin(precioVenta, product.costo_proveedor, 15000);
+  const margin = calculateMargin(precioVenta, product.costo_proveedor, undefined, prodCountry);
 
   const handleSaveToggle = async () => {
     if (isSaved && existingSaved) {
@@ -183,7 +186,7 @@ export const ProductDetailModal: React.FC<Props> = ({
                   <div className="flex items-center justify-between border-b border-emerald-100 pb-2">
                     <span className="text-xs font-bold text-emerald-950 flex items-center gap-1.5 uppercase tracking-wider">
                       <Calculator className="w-4 h-4 text-emerald-700" />
-                      Calculadora de Margen ({currentCountry === 'CO' ? 'Colombia - COP' : 'Venezuela - USD Ref.'})
+                      Calculadora de Margen ({prodCountry === 'CO' ? 'Colombia - COP' : 'Venezuela - USD Ref.'})
                     </span>
                     <span className="text-[11px] text-emerald-800 font-medium">Fórmula transparente</span>
                   </div>
@@ -191,12 +194,12 @@ export const ProductDetailModal: React.FC<Props> = ({
                   <div className="grid grid-cols-2 gap-3 text-xs">
                     <div>
                       <span className="text-zinc-600 block">Costo Proveedor:</span>
-                      <strong className="text-sm font-bold text-zinc-900">{formatMoney(product.costo_proveedor, currentCountry)}</strong>
+                      <strong className="text-sm font-bold text-zinc-900">{formatMoney(product.costo_proveedor, prodCountry)}</strong>
                     </div>
                     <div>
                       <span className="text-zinc-600 block">Precio Sugerido:</span>
                       <span className="text-sm font-semibold text-zinc-700">
-                        {formatMoney(product.precio_sugerido, currentCountry)}
+                        {formatMoney(product.precio_sugerido, prodCountry)}
                       </span>
                     </div>
                   </div>
@@ -210,13 +213,13 @@ export const ProductDetailModal: React.FC<Props> = ({
                       <span className="absolute left-3 top-2.5 text-zinc-400 font-bold text-sm">$</span>
                       <input
                         type="number"
-                        step={currentCountry === 'CO' ? '1000' : '1'}
+                        step={prodCountry === 'CO' ? '1000' : '1'}
                         value={precioVenta}
                         onChange={(e) => setPrecioVenta(Number(e.target.value) || 0)}
                         className="w-full pl-8 pr-16 py-2 bg-white border border-emerald-300 rounded-xl font-bold text-zinc-900 text-base focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
                       />
                       <span className="absolute right-3 top-2.5 text-xs text-zinc-500 font-semibold">
-                        {currentCountry === 'CO' ? 'COP' : 'USD'}
+                        {prodCountry === 'CO' ? 'COP' : 'USD'}
                       </span>
                     </div>
                   </div>
@@ -225,18 +228,18 @@ export const ProductDetailModal: React.FC<Props> = ({
                   <div className="space-y-1.5 pt-1 text-xs border-t border-emerald-100">
                     <div className="flex justify-between text-zinc-600">
                       <span>Costo del producto:</span>
-                      <span>- {formatMoney(product.costo_proveedor, currentCountry)}</span>
+                      <span>- {formatMoney(product.costo_proveedor, prodCountry)}</span>
                     </div>
                     <div className="flex justify-between text-zinc-600">
                       <span className="flex items-center gap-1">
                         Flete nacional estimado:
                         <span className="text-[10px] text-amber-700 font-semibold">(Sujeto a transportadora)</span>
                       </span>
-                      <span>- {formatMoney(margin.envio, currentCountry)}</span>
+                      <span>- {formatMoney(margin.envio, prodCountry)}</span>
                     </div>
                     <div className="flex justify-between text-zinc-600">
-                      <span>Comisión plataforma (5%):</span>
-                      <span>- {formatMoney(margin.comisionPlataforma, currentCountry)}</span>
+                      <span>Comisión plataforma ({platformSplitConfig.comision_plataforma_porcentaje}%):</span>
+                      <span>- {formatMoney(margin.comisionPlataforma, prodCountry)}</span>
                     </div>
                     <div className="flex justify-between items-center pt-2 border-t border-emerald-200">
                       <span className="font-bold text-emerald-950 text-sm">Ganancia estimada neta:</span>
@@ -246,7 +249,7 @@ export const ProductDetailModal: React.FC<Props> = ({
                             margin.gananciaEstimada > 0 ? 'text-emerald-700' : 'text-rose-600'
                           }`}
                         >
-                          {formatMoney(margin.gananciaEstimada, currentCountry)}
+                          {formatMoney(margin.gananciaEstimada, prodCountry)}
                         </span>
                         <span className="block text-[11px] font-semibold text-emerald-800">
                           Margen aprox: {margin.margenPorcentaje}%

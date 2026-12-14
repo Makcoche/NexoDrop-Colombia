@@ -22,6 +22,7 @@ export interface Supplier {
   correo: string;
   telefono: string;
   ciudad: string;
+  pais?: CountryCode;
   tiempo_despacho_horas: number;
   calificacion: number;
   estado: 'activo' | 'pendiente' | 'inactivo';
@@ -33,6 +34,8 @@ export interface Product {
   id: string;
   proveedor_id: string;
   proveedor_nombre: string;
+  pais?: CountryCode;
+  moneda?: 'COP' | 'USD';
   nombre: string;
   descripcion: string;
   categoria: string;
@@ -57,6 +60,7 @@ export interface SavedProduct {
   id: string;
   vendedor_id: string;
   producto_id: string;
+  pais?: CountryCode;
   precio_venta: number;
   margen_estimado: number;
   notas?: string;
@@ -77,6 +81,8 @@ export type OrderStatus =
 export interface Order {
   id: string;
   numero_orden: string;
+  pais?: CountryCode;
+  moneda?: 'COP' | 'USD';
   vendedor_id: string;
   vendedor_nombre: string;
   proveedor_id: string;
@@ -91,10 +97,10 @@ export interface Order {
   departamento: string;
   ciudad_entrega: string;
   direccion_entrega: string;
-  precio_cobrado: number; // In COP
-  costo_producto: number; // In COP
+  precio_cobrado: number; // In COP or USD
+  costo_producto: number; // In COP or USD
   costo_envio: number | null; // null if pending
-  comision_plataforma: number; // In COP (e.g., 5% de precio_cobrado)
+  comision_plataforma: number; // In COP or USD
   otros_costos?: number;
   ganancia_estimada: number;
   costo_envio_confirmado: boolean;
@@ -139,6 +145,7 @@ export interface Incident {
 }
 
 export interface GeminiCopyRequest {
+  pais?: CountryCode;
   producto: {
     nombre: string;
     descripcion: string;
@@ -210,4 +217,67 @@ export interface StoreProductItem {
   destacado: boolean;
   fecha_agregado: string;
   landing_config: ProductLandingConfig;
+}
+
+export type PayoutMethod =
+  | 'bancolombia'
+  | 'nequi'
+  | 'daviplata'
+  | 'banco_bogota'
+  | 'davivienda'
+  | 'otro_banco_co'
+  | 'pago_movil_ve'
+  | 'banesco_ve'
+  | 'banco_venezuela_ve'
+  | 'mercantil_ve'
+  | 'binance_usdt'
+  | 'zelle'
+  | 'transferencia_usd';
+
+export interface PayoutAccount {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_role: UserRole;
+  pais: CountryCode;
+  metodo: PayoutMethod;
+  banco_nombre: string;
+  tipo_cuenta: 'ahorros' | 'corriente' | 'digital' | 'pago_movil' | 'usdt_wallet' | 'zelle_email';
+  numero_cuenta: string;
+  titular_nombre: string;
+  tipo_documento: 'CC' | 'NIT' | 'CE' | 'RIF' | 'CI' | 'PASAPORTE';
+  numero_documento: string;
+  telefono_contacto?: string;
+  correo_contacto?: string;
+  verificada: boolean;
+  fecha_actualizacion: string;
+}
+
+export interface PlatformSplitConfig {
+  comision_plataforma_porcentaje: number; // e.g. 5%
+  margen_minimo_proveedor_porcentaje: number; // e.g. 50%
+  margen_sugerido_vendedor_porcentaje: number; // e.g. 35%
+  monto_minimo_retiro_cop: number; // e.g. 50000 COP
+  monto_minimo_retiro_usd: number; // e.g. 20 USD
+  dias_liquidacion: string; // e.g. 'Martes y Viernes'
+  permite_retiros_anticipados: boolean;
+  costo_flete_promedio_cop: number; // e.g. 15000 COP
+  costo_flete_promedio_usd: number; // e.g. 5 USD
+}
+
+export interface WithdrawalRequest {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_role: UserRole;
+  pais: CountryCode;
+  monto: number;
+  moneda: 'COP' | 'USD';
+  metodo: string;
+  cuenta_destino_resumen: string;
+  estado: 'pendiente' | 'en_proceso' | 'aprobado' | 'completado' | 'rechazado';
+  fecha_solicitud: string;
+  fecha_pago?: string;
+  comprobante_url?: string;
+  nota_admin?: string;
 }

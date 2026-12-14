@@ -22,6 +22,8 @@ import {
   AlertCircle,
   Lock,
   ShoppingBag,
+  Landmark,
+  Wallet,
 } from 'lucide-react';
 
 interface Props {
@@ -61,7 +63,11 @@ export const Navbar: React.FC<Props> = ({
     if (currentUser.rol === 'admin' || currentUser.rol === 'soporte') return orders;
     if (currentUser.rol === 'vendedor') {
       return orders.filter(
-        (o) => o.vendedor_id === currentUser.id || o.vendedor_id === 'seller-demo-01' || o.vendedor_id === 'seller-col-01'
+        (o) =>
+          o.vendedor_id === currentUser.id ||
+          o.vendedor_id === 'seller-demo-01' ||
+          o.vendedor_id === 'seller-col-01' ||
+          o.vendedor_id === 'seller-ven-01'
       );
     }
     // proveedor
@@ -97,6 +103,7 @@ export const Navbar: React.FC<Props> = ({
           badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
           badgeColor: 'bg-rose-500',
         },
+        { id: 'payouts', label: 'Cuentas & Retiros', icon: Landmark },
         {
           id: 'saved',
           label: 'Mis Guardados',
@@ -120,6 +127,7 @@ export const Navbar: React.FC<Props> = ({
           badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
           badgeColor: 'bg-blue-600',
         },
+        { id: 'payouts', label: 'Liquidaciones & Retiros', icon: Landmark },
         { id: 'suppliers', label: 'Mi Perfil Proveedor', icon: Building2 },
         { id: 'reports', label: 'Reporte Ventas', icon: BarChart3 },
         { id: 'help', label: 'Guía Logística', icon: HelpCircle },
@@ -139,6 +147,7 @@ export const Navbar: React.FC<Props> = ({
         badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
         badgeColor: 'bg-rose-500',
       },
+      { id: 'payouts', label: 'Retiros & Comisiones', icon: Landmark },
       { id: 'suppliers', label: 'Proveedores', icon: Building2 },
       { id: 'inventory', label: 'Inventario Red', icon: Boxes },
       { id: 'saved', label: 'Guardados', icon: Bookmark },
@@ -171,6 +180,9 @@ export const Navbar: React.FC<Props> = ({
   const handleNavClick = (tabId: string) => {
     setActiveTab(tabId);
     setMobileMenuOpen(false);
+    setMoreMenuOpen(false);
+    setRoleMenuOpen(false);
+    setCountryMenuOpen(false);
   };
 
   const handleRoleSelect = (role: UserRole) => {
@@ -191,7 +203,11 @@ export const Navbar: React.FC<Props> = ({
           {/* Active Country Selector Dropdown */}
           <div className="relative">
             <button
-              onClick={() => setCountryMenuOpen(!countryMenuOpen)}
+              onClick={() => {
+                setCountryMenuOpen(!countryMenuOpen);
+                setRoleMenuOpen(false);
+                setMoreMenuOpen(false);
+              }}
               className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white text-xs px-2.5 py-1 rounded-lg border border-zinc-700 transition-colors"
             >
               {currentCountry === 'CO' ? (
@@ -303,7 +319,11 @@ export const Navbar: React.FC<Props> = ({
               <span className="text-zinc-400 text-[11px] hidden sm:inline">Sesión:</span>
               <div className="relative">
                 <button
-                  onClick={() => setRoleMenuOpen(!roleMenuOpen)}
+                  onClick={() => {
+                    setRoleMenuOpen(!roleMenuOpen);
+                    setCountryMenuOpen(false);
+                    setMoreMenuOpen(false);
+                  }}
                   className="flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-white text-xs px-2.5 py-1 rounded-lg border border-zinc-700 transition-colors"
                 >
                   <RoleBadge role={currentUser.rol} size="sm" />
@@ -435,7 +455,11 @@ export const Navbar: React.FC<Props> = ({
               {secondaryNavItems.length > 0 && (
                 <div className="relative">
                   <button
-                    onClick={() => setMoreMenuOpen(!moreMenuOpen)}
+                    onClick={() => {
+                      setMoreMenuOpen(!moreMenuOpen);
+                      setRoleMenuOpen(false);
+                      setCountryMenuOpen(false);
+                    }}
                     className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs xl:text-sm font-semibold transition-all whitespace-nowrap ${
                       isSecondaryActive
                         ? 'bg-emerald-50 text-emerald-800 shadow-xs'
@@ -530,9 +554,20 @@ export const Navbar: React.FC<Props> = ({
                   </span>
                 </div>
                 <button
+                  onClick={() => handleNavClick('payouts')}
+                  title="Configurar cuenta de retiro y división de ganancias"
+                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                    activeTab === 'payouts'
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50'
+                  }`}
+                >
+                  <Landmark className="w-4 h-4" />
+                </button>
+                <button
                   onClick={logout}
                   title="Cerrar sesión"
-                  className="ml-1 p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                  className="ml-0.5 p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>

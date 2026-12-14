@@ -1,17 +1,15 @@
 import React, { useState } from 'react';
-import { Product, Order } from '../types';
+import { Product, Order, CountryCode } from '../types';
 import { useApp } from '../context/AppContext';
-import { formatCOP } from '../utils/formatters';
-import { COLOMBIAN_DEPARTMENTS } from '../data/initialData';
+import { formatMoney } from '../utils/formatters';
+import { COLOMBIAN_DEPARTMENTS, VENEZUELAN_STATES } from '../data/initialData';
 import {
   X,
   PackagePlus,
   User,
   Phone,
   MapPin,
-  DollarSign,
   AlertCircle,
-  Truck,
   CheckCircle2,
 } from 'lucide-react';
 
@@ -30,13 +28,16 @@ export const NewOrderModal: React.FC<Props> = ({
   onClose,
   onOrderCreated,
 }) => {
-  const { products, currentUser, createOrder, calculateMargin } = useApp();
+  const { products, currentUser, currentCountry, platformSplitConfig, createOrder, calculateMargin } = useApp();
 
   const [selectedProductId, setSelectedProductId] = useState<string>(
     initialProduct?.id || products[0]?.id || ''
   );
 
   const selectedProduct = products.find((p) => p.id === selectedProductId) || products[0];
+  const orderCountry: CountryCode =
+    selectedProduct?.pais || (selectedProduct?.id.startsWith('prod-ven') ? 'VE' : currentCountry);
+  const isVE = orderCountry === 'VE';
 
   const [selectedVariant, setSelectedVariant] = useState<string>(
     initialVariant || selectedProduct?.variantes?.[0] || 'Estándar'
@@ -45,8 +46,10 @@ export const NewOrderModal: React.FC<Props> = ({
   const [cantidad, setCantidad] = useState<number>(1);
   const [clienteNombre, setClienteNombre] = useState('');
   const [clienteTelefono, setClienteTelefono] = useState('');
-  const [departamento, setDepartamento] = useState('Antioquia');
-  const [ciudadEntrega, setCiudadEntrega] = useState('Medellín');
+  const [departamento, setDepartamento] = useState(
+    isVE ? 'Distrito Capital (Caracas)' : 'Antioquia'
+  );
+  const [ciudadEntrega, setCiudadEntrega] = useState(isVE ? 'Caracas' : 'Medellín');
   const [direccionEntrega, setDireccionEntrega] = useState('');
   const [precioCobrado, setPrecioCobrado] = useState<number>(
     initialPrice || selectedProduct?.precio_sugerido || (selectedProduct?.costo_proveedor || 0) * 1.8
@@ -63,20 +66,32 @@ export const NewOrderModal: React.FC<Props> = ({
     if (prod) {
       setSelectedVariant(prod.variantes?.[0] || 'Estándar');
       setPrecioCobrado(prod.precio_sugerido || prod.costo_proveedor * 1.8);
+      const nextCountry: CountryCode = prod.pais || (prod.id.startsWith('prod-ven') ? 'VE' : currentCountry);
+      if (nextCountry === 'VE' && !VENEZUELAN_STATES.includes(departamento)) {
+        setDepartamento('Distrito Capital (Caracas)');
+        setCiudadEntrega('Caracas');
+      } else if (nextCountry === 'CO' && !COLOMBIAN_DEPARTMENTS.includes(departamento)) {
+        setDepartamento('Antioquia');
+        setCiudadEntrega('Medellín');
+      }
     }
   };
 
   const totalCostoProducto = (selectedProduct?.costo_proveedor || 0) * cantidad;
-  const margin = calculateMargin(precioCobrado * cantidad, totalCostoProducto, 15000);
+  const margin = calculateMargin(precioCobrado * cantidad, totalCostoProducto, undefined, orderCountry);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedProduct) {
+      setErrorMsg('No hay un producto seleccionado.');
+      return;
+    }
     if (!clienteNombre.trim() || !clienteTelefono.trim() || !direccionEntrega.trim()) {
       setErrorMsg('Por favor completa todos los datos obligatorios del cliente y dirección.');
       return;
     }
     if (precioCobrado <= 0) {
-      setErrorMsg('El precio cobrado debe ser mayor a 0 COP.');
+      setErrorMsg(`El precio cobrado debe ser mayor a 0 ${isVE ? 'USD' : 'COP'}.`);
       return;
     }
 
@@ -85,7 +100,7 @@ export const NewOrderModal: React.FC<Props> = ({
 
     try {
       const orderId = await createOrder({
-        vendedor_id: currentUser?.id || 'seller-demo-01',
+        vendedor_id: currentUser?.id || (isVE ? 'seller-ven-01' : 'seller-demo-01'),
         vendedor_nombre: currentUser?.nombre_negocio || currentUser?.nombre || 'Vendedor',
         proveedor_id: selectedProduct.proveedor_id,
         proveedor_nombre: selectedProduct.proveedor_nombre,
@@ -94,6 +109,8 @@ export const NewOrderModal: React.FC<Props> = ({
         producto_imagen: selectedProduct.imagenes[0] || '',
         variante: selectedVariant,
         cantidad,
+        pais: orderCountry,
+        moneda: isVE ? 'USD' : 'COP',
         cliente_nombre: clienteNombre.trim(),
         cliente_telefono: clienteTelefono.trim(),
         departamento,
@@ -167,11 +184,14 @@ export const NewOrderModal: React.FC<Props> = ({
                 onChange={(e) => handleProductChange(e.target.value)}
                 className="w-full text-xs sm:text-sm p-2.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
               >
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre} — Costo: {formatCOP(p.costo_proveedor)} (Stock: {p.inventario_disponible})
-                  </option>
-                ))}
+                {products.map((p) => {
+                  const pCountry: CountryCode = p.pais || (p.id.startsWith('prod-ven') ? 'VE' : 'CO');
+                  return (
+                    <option key={p.id} value={p.id}>
+                      [{pCountry}] {p.nombre} — Costo: {formatMoney(p.costo_proveedor, pCountry)} (Stock: {p.inventario_disponible})
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
@@ -213,7 +233,7 @@ export const NewOrderModal: React.FC<Props> = ({
               <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center">
                 2
               </span>
-              Datos del Cliente y Destino (Colombia)
+              Datos del Cliente y Destino ({isVE ? 'Venezuela' : 'Colombia'})
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -224,7 +244,7 @@ export const NewOrderModal: React.FC<Props> = ({
                   <input
                     type="text"
                     required
-                    placeholder="Ej. Carolina Montoya"
+                    placeholder={isVE ? 'Ej. Gabriel Mendoza' : 'Ej. Carolina Montoya'}
                     value={clienteNombre}
                     onChange={(e) => setClienteNombre(e.target.value)}
                     className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -239,7 +259,7 @@ export const NewOrderModal: React.FC<Props> = ({
                   <input
                     type="tel"
                     required
-                    placeholder="Ej. 312 456 7890"
+                    placeholder={isVE ? 'Ej. +58 412 456 7890' : 'Ej. +57 312 456 7890'}
                     value={clienteTelefono}
                     onChange={(e) => setClienteTelefono(e.target.value)}
                     className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -250,13 +270,15 @@ export const NewOrderModal: React.FC<Props> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Departamento:</label>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  {isVE ? 'Estado:' : 'Departamento:'}
+                </label>
                 <select
                   value={departamento}
                   onChange={(e) => setDepartamento(e.target.value)}
                   className="w-full text-xs sm:text-sm p-2 bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
                 >
-                  {COLOMBIAN_DEPARTMENTS.map((d) => (
+                  {(isVE ? VENEZUELAN_STATES : COLOMBIAN_DEPARTMENTS).map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
@@ -269,7 +291,7 @@ export const NewOrderModal: React.FC<Props> = ({
                 <input
                   type="text"
                   required
-                  placeholder="Ej. Medellín, Envigado, Bogotá"
+                  placeholder={isVE ? 'Ej. Caracas, Valencia, Maracaibo' : 'Ej. Medellín, Envigado, Bogotá'}
                   value={ciudadEntrega}
                   onChange={(e) => setCiudadEntrega(e.target.value)}
                   className="w-full text-xs sm:text-sm p-2 bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -279,14 +301,18 @@ export const NewOrderModal: React.FC<Props> = ({
 
             <div>
               <label className="block text-xs font-semibold text-zinc-700 mb-1">
-                Dirección exacta con barrio, torre o apto *
+                {isVE ? 'Dirección exacta o agencia MRW/Tealca *' : 'Dirección exacta con barrio, torre o apto *'}
               </label>
               <div className="relative">
                 <MapPin className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
                   required
-                  placeholder="Ej. Calle 10 # 43E-12, Apto 502, Barrio El Poblado"
+                  placeholder={
+                    isVE
+                      ? 'Ej. Av. Francisco de Miranda, Edif. Centro, Chacao o Agencia MRW Chacao'
+                      : 'Ej. Calle 10 # 43E-12, Apto 502, Barrio El Poblado'
+                  }
                   value={direccionEntrega}
                   onChange={(e) => setDireccionEntrega(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -301,19 +327,19 @@ export const NewOrderModal: React.FC<Props> = ({
               <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center">
                 3
               </span>
-              Cobro y Método de Pago
+              Cobro y Método de Pago ({isVE ? 'USD' : 'COP'})
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-700 mb-1">
-                  Precio unitario cobrado al cliente (COP) *
+                  Precio unitario cobrado al cliente ({isVE ? 'USD' : 'COP'}) *
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2 text-zinc-400 font-bold">$</span>
                   <input
                     type="number"
-                    step="1000"
+                    step={isVE ? '0.5' : '1000'}
                     required
                     value={precioCobrado}
                     onChange={(e) => setPrecioCobrado(Number(e.target.value) || 0)}
@@ -329,10 +355,18 @@ export const NewOrderModal: React.FC<Props> = ({
                   onChange={(e) => setMetodoPago(e.target.value as any)}
                   className="w-full text-xs sm:text-sm p-2 bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:border-emerald-600 focus:outline-hidden font-medium"
                 >
-                  <option value="contraentrega">Pago Contraentrega (Paga al recibir)</option>
-                  <option value="transferencia">Transferencia Anticipada (Bancolombia/Nequi)</option>
-                  <option value="tarjeta">Tarjeta de Crédito / PSE</option>
-                  <option value="billetera_digital">Billetera Digital</option>
+                  <option value="contraentrega">
+                    {isVE ? 'Pago Contraentrega (Efectivo USD / Delivery)' : 'Pago Contraentrega (Paga al recibir)'}
+                  </option>
+                  <option value="transferencia">
+                    {isVE ? 'Pago Móvil Interbancario (BCV)' : 'Transferencia Anticipada (Bancolombia/Nequi)'}
+                  </option>
+                  <option value="tarjeta">
+                    {isVE ? 'Zelle / Tarjeta Internacional' : 'Tarjeta de Crédito / PSE'}
+                  </option>
+                  <option value="billetera_digital">
+                    {isVE ? 'Binance Pay / USDT / Zinli' : 'Billetera Digital (Nequi / Daviplata)'}
+                  </option>
                 </select>
               </div>
             </div>
@@ -341,7 +375,7 @@ export const NewOrderModal: React.FC<Props> = ({
               <label className="block text-xs font-semibold text-zinc-700 mb-1">Instrucciones o notas para despacho:</label>
               <textarea
                 rows={2}
-                placeholder="Ej. Dejar en portería si no responden al timbre."
+                placeholder="Ej. Dejar en portería o confirmar horario de entrega."
                 value={notas}
                 onChange={(e) => setNotas(e.target.value)}
                 className="w-full text-xs p-2 bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -352,26 +386,26 @@ export const NewOrderModal: React.FC<Props> = ({
             <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl text-xs space-y-1.5">
               <div className="flex justify-between items-center text-zinc-700">
                 <span>Total cobrado al cliente:</span>
-                <strong className="text-zinc-900">{formatCOP(precioCobrado * cantidad)}</strong>
+                <strong className="text-zinc-900">{formatMoney(precioCobrado * cantidad, orderCountry)}</strong>
               </div>
               <div className="flex justify-between items-center text-zinc-600">
                 <span>Costo producto ({cantidad} unid):</span>
-                <span>- {formatCOP(totalCostoProducto)}</span>
+                <span>- {formatMoney(totalCostoProducto, orderCountry)}</span>
               </div>
               <div className="flex justify-between items-center text-zinc-600">
                 <span className="flex items-center gap-1">
                   Flete nacional orientativo:
                   <span className="text-[10px] text-amber-700 font-semibold">(Pendiente liquidación real)</span>
                 </span>
-                <span>- {formatCOP(margin.envio)}</span>
+                <span>- {formatMoney(margin.envio, orderCountry)}</span>
               </div>
               <div className="flex justify-between items-center text-zinc-600">
-                <span>Comisión plataforma (5%):</span>
-                <span>- {formatCOP(margin.comisionPlataforma)}</span>
+                <span>Comisión plataforma ({platformSplitConfig.comision_plataforma_porcentaje}%):</span>
+                <span>- {formatMoney(margin.comisionPlataforma, orderCountry)}</span>
               </div>
               <div className="flex justify-between items-center pt-2 border-t border-emerald-200 text-sm font-bold">
                 <span className="text-emerald-950">Ganancia orientativa estimada:</span>
-                <span className="text-emerald-700 font-black text-base">{formatCOP(margin.gananciaEstimada)}</span>
+                <span className="text-emerald-700 font-black text-base">{formatMoney(margin.gananciaEstimada, orderCountry)}</span>
               </div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { SellerStore, StoreProductItem, Product, ProductLandingConfig, CountryCode } from '../types';
 import { useApp } from '../context/AppContext';
 import { formatMoney } from '../utils/formatters';
@@ -86,6 +86,8 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
     product: Product;
   } | null>(null);
 
+  const marketCountry: CountryCode = sellerStore?.pais || currentCountry;
+
   // Store form state
   const [nombreTienda, setNombreTienda] = useState(sellerStore?.nombre_tienda || 'Mi Tienda Dropshipping');
   const [slogan, setSlogan] = useState(sellerStore?.slogan || 'Envíos contraentrega garantizados a todo el país');
@@ -95,14 +97,44 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
   );
   const [pais, setPais] = useState<CountryCode>(sellerStore?.pais || currentCountry);
   const [colorPrimario, setColorPrimario] = useState(sellerStore?.color_primario || '#059669');
-  const [whatsappContacto, setWhatsappContacto] = useState(sellerStore?.whatsapp_contacto || '+573124589201');
+  const [whatsappContacto, setWhatsappContacto] = useState(
+    sellerStore?.whatsapp_contacto || (currentCountry === 'VE' ? '+584125550199' : '+573124589201')
+  );
   const [instagramUsuario, setInstagramUsuario] = useState(sellerStore?.instagram_usuario || '');
   const [tiktokUsuario, setTiktokUsuario] = useState(sellerStore?.tiktok_usuario || '');
   const [politicaEnvio, setPoliticaEnvio] = useState(
-    sellerStore?.politica_envio || 'Envíos en 24 a 48 horas con Servientrega, Coordinadora y pago contraentrega.'
+    sellerStore?.politica_envio ||
+      (currentCountry === 'VE'
+        ? 'Envíos en 24 a 48 horas con MRW, Tealca y Zoom con pago en destino o Pago Móvil.'
+        : 'Envíos en 24 a 48 horas con Servientrega, Coordinadora y pago contraentrega.')
   );
   const [permiteContraentrega, setPermiteContraentrega] = useState(sellerStore?.permite_contraentrega ?? true);
   const [storeSavedFeedback, setStoreSavedFeedback] = useState(false);
+
+  // Sync store form state when sellerStore or currentCountry changes
+  useEffect(() => {
+    if (sellerStore) {
+      setNombreTienda(sellerStore.nombre_tienda);
+      setSlogan(sellerStore.slogan);
+      setDescripcion(sellerStore.descripcion);
+      setPais(sellerStore.pais);
+      setColorPrimario(sellerStore.color_primario || '#059669');
+      setWhatsappContacto(sellerStore.whatsapp_contacto || (sellerStore.pais === 'VE' ? '+584125550199' : '+573124589201'));
+      setInstagramUsuario(sellerStore.instagram_usuario || '');
+      setTiktokUsuario(sellerStore.tiktok_usuario || '');
+      setPoliticaEnvio(sellerStore.politica_envio || '');
+      setPermiteContraentrega(sellerStore.permite_contraentrega ?? true);
+    } else {
+      setNombreTienda(currentUser?.nombre_negocio || `Tienda de ${currentUser?.nombre || 'Vendedor'}`);
+      setPais(currentCountry);
+      setWhatsappContacto(currentCountry === 'VE' ? '+584125550199' : '+573124589201');
+      setPoliticaEnvio(
+        currentCountry === 'VE'
+          ? 'Envíos en 24 a 48 horas con MRW, Tealca y Zoom con pago en destino o Pago Móvil.'
+          : 'Envíos en 24 a 48 horas con Servientrega, Coordinadora y pago contraentrega.'
+      );
+    }
+  }, [sellerStore?.id, currentUser?.id, currentCountry]);
 
   // Landing page builder editor state
   const [builderHeadline, setBuilderHeadline] = useState('');
@@ -116,10 +148,11 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
   const [newBenefitInput, setNewBenefitInput] = useState('');
   const [landingSavedFeedback, setLandingSavedFeedback] = useState(false);
   const [aiGenerating, setAiGenerating] = useState(false);
+  const [pendingBuilderSpId, setPendingBuilderSpId] = useState<string | null>(null);
 
   // Own product in-page creation form state
-  const defaultBaseCost = currentCountry === 'CO' ? 35000 : 15;
-  const defaultSalePrice = currentCountry === 'CO' ? 79900 : 35;
+  const defaultBaseCost = marketCountry === 'CO' ? 35000 : 15;
+  const defaultSalePrice = marketCountry === 'CO' ? 79900 : 35;
   const [ownNombre, setOwnNombre] = useState('');
   const [ownCategoria, setOwnCategoria] = useState('Tecnología');
   const [ownDescripcion, setOwnDescripcion] = useState('');
@@ -140,10 +173,17 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
     name: string;
   } | null>(null);
 
+  useEffect(() => {
+    if (!ownNombre.trim()) {
+      setOwnCostoBase(marketCountry === 'CO' ? 35000 : 15);
+      setOwnPrecioVenta(marketCountry === 'CO' ? 79900 : 35);
+    }
+  }, [marketCountry, ownNombre]);
+
   // Live margin calculation for own product creation form
   const ownProductLiveMargin = useMemo(() => {
-    return calculateMargin(ownPrecioVenta, ownCostoBase, 15000);
-  }, [ownPrecioVenta, ownCostoBase, calculateMargin]);
+    return calculateMargin(ownPrecioVenta, ownCostoBase, undefined, marketCountry);
+  }, [ownPrecioVenta, ownCostoBase, calculateMargin, marketCountry]);
 
   // Products belonging to this store
   const currentStoreProducts = useMemo(() => {
@@ -191,7 +231,7 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
       0
     );
     const totalProfitProjected = ownStoreProductsList.reduce((acc, item) => {
-      const margin = calculateMargin(item.storeProduct.precio_venta, item.product.costo_proveedor, 15000);
+      const margin = calculateMargin(item.storeProduct.precio_venta, item.product.costo_proveedor, undefined, marketCountry);
       return acc + margin.gananciaEstimada * (item.product.inventario_disponible || 0);
     }, 0);
 
@@ -276,6 +316,15 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
     setActiveTab('landing_builder');
   };
 
+  useEffect(() => {
+    if (!pendingBuilderSpId) return;
+    const found = storeProducts.find((p) => p.id === pendingBuilderSpId);
+    if (found) {
+      handleSelectProductForBuilder(found);
+      setPendingBuilderSpId(null);
+    }
+  }, [pendingBuilderSpId, storeProducts]);
+
   // Save store settings
   const handleSaveStore = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -320,28 +369,73 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
     setTimeout(() => setLandingSavedFeedback(false), 2500);
   };
 
-  // Generate persuasive copy with templates / AI logic
-  const handleGenerateAiCopy = () => {
+  // Generate persuasive copy via Gemini API with localized CO/VE fallback
+  const handleGenerateAiCopy = async () => {
     if (!selectedLandingItem) return;
     const prod = products.find((p) => p.id === selectedLandingItem.producto_id);
     if (!prod) return;
 
+    const countryLabel = marketCountry === 'VE' ? 'Toda Venezuela' : 'Toda Colombia';
+    const carrierLabel =
+      marketCountry === 'VE'
+        ? 'Despacho inmediato en 24 a 48h con MRW, Tealca o Zoom'
+        : 'Despacho inmediato en 24 a 48h con Servientrega y Coordinadora';
+
     setAiGenerating(true);
-    setTimeout(() => {
-      setBuilderHeadline(`🔥 ¡${prod.nombre} con 40% OFF + Envío Gratis Contraentrega a Toda Colombia!`);
+    try {
+      const response = await fetch('/api/gemini/generate-copy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pais: marketCountry,
+          producto: {
+            nombre: selectedLandingItem.titulo_personalizado || prod.nombre,
+            descripcion: prod.descripcion,
+            categoria: prod.categoria,
+            costo_proveedor: prod.costo_proveedor,
+            precio_venta_sugerido: selectedLandingItem.precio_venta,
+            variantes: prod.variantes,
+            garantia_meses: prod.garantia_meses,
+            tiempo_despacho_estimado: prod.tiempo_despacho_estimado,
+            condiciones_garantia: prod.condiciones_garantia,
+            especificaciones: prod.especificaciones,
+          },
+          formato: 'descripcion_tienda',
+          tono: 'urgencia_oferta',
+        }),
+      });
+      const data = await response.json();
+      if (response.ok && data.titulo_principal) {
+        setBuilderHeadline(data.titulo_principal);
+        if (data.contenido) {
+          setBuilderSubheadline(
+            data.contenido.length > 220 ? `${data.contenido.slice(0, 220)}...` : data.contenido
+          );
+        }
+        if (Array.isArray(data.puntos_clave) && data.puntos_clave.length > 0) {
+          setBuilderBenefits(data.puntos_clave);
+        }
+        if (data.llamado_a_la_accion) setBuilderCtaText(data.llamado_a_la_accion);
+        setBuilderOfferTag('OFERTA RELÁMPAGO DE TEMPORADA • PAGAS AL RECIBIR');
+        return;
+      }
+      throw new Error(data.error || 'Fallback');
+    } catch {
+      setBuilderHeadline(`🔥 ¡${prod.nombre} con 40% OFF + Envío a ${countryLabel}!`);
       setBuilderSubheadline(
-        `Descubre la solución definitiva: calidad prémium certificada, garantía oficial y pago seguro al recibir en la comodidad de tu hogar.`
+        `Descubre la solución definitiva: calidad prémium certificada, garantía oficial y pago seguro al recibir en tu hogar.`
       );
       setBuilderOfferTag('OFERTA RELÁMPAGO DE TEMPORADA • PAGAS AL RECIBIR');
       setBuilderBenefits([
-        'Pago contraentrega garantizado: cero riesgo, cancelas cuando el paquete llegue a tus manos',
-        `Garantía de ${prod.garantia_meses} meses respaldada por bodega mayorista`,
-        `Despacho inmediato en 24 a 48h con transportadoras aliadas`,
+        'Pago seguro contraentrega o transferencia verificada: cero riesgo en tu compra',
+        `Garantía de ${prod.garantia_meses} meses respaldada directamente`,
+        carrierLabel,
         'Asesoría y acompañamiento post-venta vía WhatsApp los 7 días de la semana',
       ]);
-      setBuilderCtaText('¡SÍ, QUIERO APROVECHAR LA OFERTA Y PAGAR AL RECIBIR!');
+      setBuilderCtaText('¡SÍ, QUIERO APROVECHAR LA OFERTA Y PEDIR HOY!');
+    } finally {
       setAiGenerating(false);
-    }, 700);
+    }
   };
 
   const handleAddBenefit = () => {
@@ -540,7 +634,9 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
                 const prod = products.find((p) => p.id === sp.producto_id);
                 if (!prod) return null;
 
-                const margin = calculateMargin(sp.precio_venta, prod.costo_proveedor, 15000);
+                const prodCountry: CountryCode =
+                  prod.pais || (prod.moneda === 'USD' || prod.id.startsWith('prod-ven-') ? 'VE' : marketCountry);
+                const margin = calculateMargin(sp.precio_venta, prod.costo_proveedor, undefined, prodCountry);
 
                 return (
                   <div
@@ -921,12 +1017,12 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-bold text-zinc-800 mb-1">
-                        Tu Costo Base de Adquisición / Fabricación *
+                        Tu Costo Base de Adquisición ({marketCountry === 'CO' ? 'COP' : 'USD'}) *
                       </label>
                       <input
                         type="number"
                         min={0}
-                        step={currentCountry === 'CO' ? '500' : '1'}
+                        step={marketCountry === 'CO' ? '500' : '0.5'}
                         value={ownCostoBase}
                         onChange={(e) => setOwnCostoBase(Number(e.target.value))}
                         className="w-full text-xs font-bold p-3 bg-zinc-50 border border-zinc-300 rounded-2xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -937,12 +1033,12 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
 
                     <div>
                       <label className="block text-xs font-bold text-zinc-800 mb-1">
-                        Precio de Venta al Público en Tu Tienda *
+                        Precio de Venta en Tu Tienda ({marketCountry === 'CO' ? 'COP' : 'USD'}) *
                       </label>
                       <input
                         type="number"
                         min={ownCostoBase}
-                        step={currentCountry === 'CO' ? '500' : '1'}
+                        step={marketCountry === 'CO' ? '500' : '0.5'}
                         value={ownPrecioVenta}
                         onChange={(e) => setOwnPrecioVenta(Number(e.target.value))}
                         className="w-full text-xs font-extrabold text-emerald-800 p-3 bg-zinc-50 border border-zinc-300 rounded-2xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -1158,7 +1254,9 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   {ownStoreProductsList.map(({ storeProduct: sp, product: prod }) => {
-                    const margin = calculateMargin(sp.precio_venta, prod.costo_proveedor, 15000);
+                    const prodCountry: CountryCode =
+                      prod.pais || (prod.moneda === 'USD' || prod.id.startsWith('prod-ven-') ? 'VE' : marketCountry);
+                    const margin = calculateMargin(sp.precio_venta, prod.costo_proveedor, undefined, prodCountry);
 
                     return (
                       <div
@@ -1405,6 +1503,7 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
                     </label>
                     <input
                       type="number"
+                      step={marketCountry === 'CO' ? '500' : '0.5'}
                       value={builderPriceAntes}
                       onChange={(e) => setBuilderPriceAntes(Number(e.target.value))}
                       className="w-full text-xs p-2.5 bg-zinc-50 border border-zinc-300 rounded-xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
@@ -1709,12 +1808,9 @@ export const SellerStoreView: React.FC<Props> = ({ onNavigateToCatalog, initialT
       {addOwnProductModalOpen && (
         <AddOwnProductModal
           onClose={() => setAddOwnProductModalOpen(false)}
-          onSuccess={(productId, storeProductId) => {
+          onSuccess={(_productId, storeProductId) => {
             setAddOwnProductModalOpen(false);
-            const foundSp = currentStoreProducts.find((p) => p.id === storeProductId);
-            if (foundSp) {
-              handleSelectProductForBuilder(foundSp);
-            }
+            setPendingBuilderSpId(storeProductId);
           }}
         />
       )}

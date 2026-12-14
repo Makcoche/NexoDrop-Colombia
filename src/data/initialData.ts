@@ -8,6 +8,7 @@ export const INITIAL_SUPPLIERS: Supplier[] = [
     correo: 'ventas@tecnoandina.co',
     telefono: '+57 312 458 9201',
     ciudad: 'Bogotá D.C.',
+    pais: 'CO',
     tiempo_despacho_horas: 24,
     calificacion: 4.8,
     estado: 'activo',
@@ -21,6 +22,7 @@ export const INITIAL_SUPPLIERS: Supplier[] = [
     correo: 'pedidos@modapaisa.com.co',
     telefono: '+57 300 671 2345',
     ciudad: 'Medellín (Itagüí)',
+    pais: 'CO',
     tiempo_despacho_horas: 24,
     calificacion: 4.9,
     estado: 'activo',
@@ -34,6 +36,7 @@ export const INITIAL_SUPPLIERS: Supplier[] = [
     correo: 'distribucion@biosaludvalle.com',
     telefono: '+57 315 892 4410',
     ciudad: 'Cali',
+    pais: 'CO',
     tiempo_despacho_horas: 48,
     calificacion: 4.6,
     estado: 'activo',
@@ -47,6 +50,7 @@ export const INITIAL_SUPPLIERS: Supplier[] = [
     correo: 'contacto@santandercuero.co',
     telefono: '+57 318 340 7721',
     ciudad: 'Bucaramanga',
+    pais: 'CO',
     tiempo_despacho_horas: 48,
     calificacion: 4.7,
     estado: 'activo',
@@ -60,6 +64,7 @@ export const INITIAL_SUPPLIERS: Supplier[] = [
     correo: 'distribucion@avila.com.ve',
     telefono: '+58 412 890 1234',
     ciudad: 'Caracas (La Yaguara)',
+    pais: 'VE',
     tiempo_despacho_horas: 24,
     calificacion: 4.9,
     estado: 'activo',
@@ -73,6 +78,7 @@ export const INITIAL_SUPPLIERS: Supplier[] = [
     correo: 'ventas@caraboboimport.com',
     telefono: '+58 424 555 9876',
     ciudad: 'Valencia (Zona Industrial)',
+    pais: 'VE',
     tiempo_despacho_horas: 48,
     calificacion: 4.7,
     estado: 'activo',
@@ -86,6 +92,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-001',
     proveedor_id: 'prov-col-01',
     proveedor_nombre: 'TecnoAndina Mayorista SAS',
+    pais: 'CO',
+    moneda: 'COP',
     nombre: 'Aspiradora Portátil Inalámbrica UltraClean 120W para Carro y Hogar',
     descripcion:
       'Aspiradora ciclónica recargable de alta succión (6000PA). Incluye 3 boquillas intercambiables, filtro HEPA lavable y cable de carga USB-C. Batería de 2000mAh con 25 minutos de autonomía continua.',
@@ -116,6 +124,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-002',
     proveedor_id: 'prov-col-02',
     proveedor_nombre: 'Moda Paisa Confecciones',
+    pais: 'CO',
+    moneda: 'COP',
     nombre: 'Chaqueta Rompevientos Térmica Impermeable Unisex con Capota Ocultable',
     descripcion:
       'Chaqueta confeccionada en tela impermeable antifluido de alta resistencia con forro interno en fleece térmico liviano. Cremalleras termoselladas, dos bolsillos laterales y bolsillo interno para celular.',
@@ -145,6 +155,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-003',
     proveedor_id: 'prov-col-01',
     proveedor_nombre: 'TecnoAndina Mayorista SAS',
+    pais: 'CO',
+    moneda: 'COP',
     nombre: 'Reloj Inteligente Smartwatch FitPro Max con Notificaciones WhatsApp y Llamadas',
     descripcion:
       'Smartwatch con pantalla táctil HD de 1.85 pulgadas, monitor de ritmo cardíaco, podómetro, oxímetro SPO2 y altavoz para responder llamadas por Bluetooth. Compatible con Android y iPhone.',
@@ -174,6 +186,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-004',
     proveedor_id: 'prov-col-03',
     proveedor_nombre: 'BioSalud & Belleza Valle',
+    pais: 'CO',
+    moneda: 'COP',
     nombre: 'Kit Facial Sérum de Vitamina C + Ácido Hialurónico 30ml con Registro INVIMA',
     descripcion:
       'Dúo de cuidado facial antioxidante e hidratante intensivo. Vitamina C al 10% para luminosidad y unificación del tono facial, y Ácido Hialurónico al 2% para hidratación profunda. Registro Sanitario INVIMA vigente NSOC18293-22CO.',
@@ -203,6 +217,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-005',
     proveedor_id: 'prov-col-04',
     proveedor_nombre: 'Santander Cuero & Accesorios',
+    pais: 'CO',
+    moneda: 'COP',
     nombre: 'Billetera Bifold en Cuero 100% Vacuno con Bloqueo Antifraude RFID',
     descripcion:
       'Billetera tradicional hecha a mano por artesanos santandereanos en cuero genuino curtido vegetal. Cuenta con lámina protectora RFID para evitar clonación de tarjetas sin contacto, 6 ranuras para tarjetas y doble compartimento para billetes.',
@@ -232,6 +248,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-006',
     proveedor_id: 'prov-col-01',
     proveedor_nombre: 'TecnoAndina Mayorista SAS',
+    pais: 'CO',
+    moneda: 'COP',
     nombre: 'Humidificador Ultrasónico Difusor de Aromas LED 500ml con Control Remoto',
     descripcion:
       'Difusor de aceites esenciales ultrasónico silencioso (<30dB) con capacidad de 500ml, luz LED de 7 colores relajantes, temporizador de 1h/3h/6h y apagado automático al terminarse el agua.',
@@ -261,6 +279,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-ven-001',
     proveedor_id: 'prov-ven-01',
     proveedor_nombre: 'Mayorista El Ávila C.A.',
+    pais: 'VE',
+    moneda: 'USD',
     nombre: 'Smartwatch Serie 9 Ultra Resistente al Agua con Llamadas y Pantalla AMOLED',
     descripcion:
       'Reloj inteligente con caja de aleación de titanio, pantalla táctil AMOLED de 2.02 pulgadas, llamadas por Bluetooth, monitor cardíaco, oxígeno en sangre, podómetro y compatibilidad Android/iOS.',
@@ -269,8 +289,8 @@ export const INITIAL_PRODUCTS: Product[] = [
       'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80',
     ],
-    costo_proveedor: 52000,
-    precio_sugerido: 105000,
+    costo_proveedor: 18,
+    precio_sugerido: 38,
     inventario_disponible: 120,
     variantes: ['Naranja Deportivo', 'Negro Titanium', 'Gris Espacial'],
     tiempo_despacho_estimado: '24 horas hábiles (Caracas)',
@@ -290,6 +310,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-ven-002',
     proveedor_id: 'prov-ven-01',
     proveedor_nombre: 'Mayorista El Ávila C.A.',
+    pais: 'VE',
+    moneda: 'USD',
     nombre: 'Foco Reflector Solar LED 200W Exterior con Sensor de Movimiento y Control Remoto',
     descripcion:
       'Reflector solar para patios, garajes y parcelas en Venezuela. Panel fotovoltaico de alta eficiencia, batería de fosfato de hierro y litio (LiFePO4) de larga duración, encendido nocturno automático.',
@@ -298,8 +320,8 @@ export const INITIAL_PRODUCTS: Product[] = [
       'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1558317374-067fb5f30001?auto=format&fit=crop&w=800&q=80',
     ],
-    costo_proveedor: 68000,
-    precio_sugerido: 135000,
+    costo_proveedor: 22,
+    precio_sugerido: 45,
     inventario_disponible: 95,
     variantes: ['200W Luz Fría 6500K'],
     tiempo_despacho_estimado: '24 horas hábiles',
@@ -319,6 +341,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-ven-003',
     proveedor_id: 'prov-ven-02',
     proveedor_nombre: 'Carabobo Import & Calzado C.A.',
+    pais: 'VE',
+    moneda: 'USD',
     nombre: 'Calzado Deportivo Running Pro Transpirable con Suela Antirresbalante',
     descripcion:
       'Zapatos deportivos ergonómicos con capellada de malla transpirable AirMesh y suela de amortiguación en EVA de alta densidad. Diseñados para caminar o trotar con máxima comodidad.',
@@ -327,8 +351,8 @@ export const INITIAL_PRODUCTS: Product[] = [
       'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=800&q=80',
     ],
-    costo_proveedor: 58000,
-    precio_sugerido: 120000,
+    costo_proveedor: 20,
+    precio_sugerido: 42,
     inventario_disponible: 160,
     variantes: ['Negro / 39', 'Negro / 40', 'Negro / 41', 'Negro / 42', 'Blanco / 38', 'Blanco / 40'],
     tiempo_despacho_estimado: '24 a 48 horas hábiles (Valencia)',
@@ -349,6 +373,8 @@ export const INITIAL_ORDERS: Order[] = [
   {
     id: 'ord-col-101',
     numero_orden: 'ND-9241',
+    pais: 'CO',
+    moneda: 'COP',
     vendedor_id: 'seller-demo-01',
     vendedor_nombre: 'Comercializadora El Triunfo (Vendedor)',
     proveedor_id: 'prov-col-01',
@@ -381,6 +407,8 @@ export const INITIAL_ORDERS: Order[] = [
   {
     id: 'ord-col-102',
     numero_orden: 'ND-9242',
+    pais: 'CO',
+    moneda: 'COP',
     vendedor_id: 'seller-demo-01',
     vendedor_nombre: 'Comercializadora El Triunfo (Vendedor)',
     proveedor_id: 'prov-col-02',
@@ -413,6 +441,8 @@ export const INITIAL_ORDERS: Order[] = [
   {
     id: 'ord-col-103',
     numero_orden: 'ND-9243',
+    pais: 'CO',
+    moneda: 'COP',
     vendedor_id: 'seller-demo-01',
     vendedor_nombre: 'Comercializadora El Triunfo (Vendedor)',
     proveedor_id: 'prov-col-03',
@@ -443,6 +473,8 @@ export const INITIAL_ORDERS: Order[] = [
   {
     id: 'ord-col-104',
     numero_orden: 'ND-9244',
+    pais: 'CO',
+    moneda: 'COP',
     vendedor_id: 'seller-demo-01',
     vendedor_nombre: 'Comercializadora El Triunfo (Vendedor)',
     proveedor_id: 'prov-col-04',
@@ -475,6 +507,8 @@ export const INITIAL_ORDERS: Order[] = [
   {
     id: 'ord-col-105',
     numero_orden: 'ND-9245',
+    pais: 'CO',
+    moneda: 'COP',
     vendedor_id: 'seller-demo-01',
     vendedor_nombre: 'Comercializadora El Triunfo (Vendedor)',
     proveedor_id: 'prov-col-01',
@@ -504,6 +538,8 @@ export const INITIAL_ORDERS: Order[] = [
   {
     id: 'ord-ven-201',
     numero_orden: 'ND-VE-8101',
+    pais: 'VE',
+    moneda: 'USD',
     vendedor_id: 'seller-ven-01',
     vendedor_nombre: 'Tienda Caracas Dropship',
     proveedor_id: 'prov-ven-01',
@@ -518,15 +554,15 @@ export const INITIAL_ORDERS: Order[] = [
     departamento: 'Distrito Capital (Caracas)',
     ciudad_entrega: 'Caracas (Chacao)',
     direccion_entrega: 'Av. Francisco de Miranda, Edif. Parque Cristal Piso 8',
-    precio_cobrado: 105000,
-    costo_producto: 52000,
-    costo_envio: 15000,
-    comision_plataforma: 5250,
-    ganancia_estimada: 32750,
+    precio_cobrado: 38,
+    costo_producto: 18,
+    costo_envio: 5,
+    comision_plataforma: 1.9,
+    ganancia_estimada: 13.1,
     costo_envio_confirmado: true,
     metodo_pago: 'billetera_digital',
     estado: 'en_transito',
-    transportadora: 'MRW',
+    transportadora: 'MRW Venezuela',
     numero_guia: 'MRW-VE-992140',
     url_seguimiento: 'https://www.mrw.com.ve/rastreo',
     notas: 'Entrega en agencia MRW Chacao para retiro con Cédula.',
@@ -536,6 +572,8 @@ export const INITIAL_ORDERS: Order[] = [
   {
     id: 'ord-ven-202',
     numero_orden: 'ND-VE-8102',
+    pais: 'VE',
+    moneda: 'USD',
     vendedor_id: 'seller-ven-01',
     vendedor_nombre: 'Tienda Caracas Dropship',
     proveedor_id: 'prov-ven-01',
@@ -547,14 +585,14 @@ export const INITIAL_ORDERS: Order[] = [
     cantidad: 2,
     cliente_nombre: 'Corina Elena Bastidas',
     cliente_telefono: '+58 424 612 9081',
-    departamento: 'Carabobo',
+    departamento: 'Carabobo (Valencia)',
     ciudad_entrega: 'Valencia (El Viñedo)',
     direccion_entrega: 'Calle Los Cafés, Res. Arboleda Apto 3B',
-    precio_cobrado: 270000,
-    costo_producto: 136000,
-    costo_envio: 22000,
-    comision_plataforma: 13500,
-    ganancia_estimada: 98500,
+    precio_cobrado: 90,
+    costo_producto: 44,
+    costo_envio: 7,
+    comision_plataforma: 4.5,
+    ganancia_estimada: 34.5,
     costo_envio_confirmado: true,
     metodo_pago: 'transferencia',
     estado: 'en_preparacion',
@@ -701,25 +739,24 @@ export const INITIAL_STORE_PRODUCTS = [
     id: 'sp-001',
     tienda_id: 'store-demo-01',
     vendedor_id: 'seller-demo-01',
-    producto_id: 'prod-001',
-    titulo_personalizado: 'Smartwatch Ultra Pro Max Titanium (Llamadas Bluetooth + Monitor Salud)',
-    precio_venta: 79900,
+    producto_id: 'prod-003',
+    titulo_personalizado: 'Smartwatch FitPro Max (Llamadas Bluetooth + Monitor Salud)',
+    precio_venta: 74900,
     en_vitrina: true,
     destacado: true,
     fecha_agregado: '2025-02-10T14:00:00Z',
     landing_config: {
       titular_gancho: '🔥 ¡El Smartwatch Más Vendido en Colombia Ahora con 45% OFF y Pago Contraentrega!',
-      subtitulo_gancho: 'Contesta llamadas sin sacar tu celular, monitorea tu presión y ritmo cardiaco, y luce un diseño exclusivo de titanio.',
-      oferta_etiqueta: 'OFERTA POR TIEMPO LIMITADO • ENVÍO CONTRAENTREGA GRATIS',
-      precio_antes: 145000,
+      subtitulo_gancho: 'Contesta llamadas sin sacar tu celular, monitorea tu presión y ritmo cardiaco, y luce un diseño moderno.',
+      oferta_etiqueta: 'OFERTA POR TIEMPO LIMITADO • ENVÍO CONTRAENTREGA DISPONIBLE',
+      precio_antes: 135000,
       beneficios_clave: [
         'Realiza y recibe llamadas HD directamente desde tu muñeca',
         'Monitoreo cardiaco 24/7, oxígeno en sangre y contador de calorías',
         'Batería de larga duración (hasta 5 días continuos)',
-        'Resistencia al agua y sudoración IP67',
         'Compatible con iPhone (iOS) y todos los celulares Android'
       ],
-      garantia_texto: 'Garantía de 90 días por defectos de fábrica con cambio inmediato.',
+      garantia_texto: 'Garantía de 6 meses por defectos de fábrica con cambio inmediato.',
       contador_oferta_activo: true,
       minutos_contador: 28,
       boton_cta_texto: '¡PEDIR AHORA CON PAGO CONTRAENTREGA!',
@@ -734,7 +771,7 @@ export const INITIAL_STORE_PRODUCTS = [
         },
         {
           pregunta: '¿Viene con garantía?',
-          respuesta: 'Sí, tienes 90 días de garantía total respaldada por nuestra bodega.'
+          respuesta: 'Sí, tienes 6 meses de garantía total respaldada por nuestra bodega.'
         }
       ],
       testimonios: [
@@ -749,12 +786,6 @@ export const INITIAL_STORE_PRODUCTS = [
           calificacion: 5,
           comentario: 'Excelente producto. La pantalla se ve increíble y la correa es muy suave. Compraré otro para mi esposo.',
           ciudad: 'Bogotá'
-        },
-        {
-          autor: 'Andrés Felipe',
-          calificacion: 5,
-          comentario: '100% confiable. El seguimiento del paquete fue rápido y llegó bien empacado.',
-          ciudad: 'Medellín'
         }
       ]
     }
@@ -764,48 +795,47 @@ export const INITIAL_STORE_PRODUCTS = [
     tienda_id: 'store-demo-01',
     vendedor_id: 'seller-demo-01',
     producto_id: 'prod-004',
-    titulo_personalizado: 'Depilador Facial & Corporal Instantáneo con Luz LED Recargable',
+    titulo_personalizado: 'Kit Facial Sérum de Vitamina C + Ácido Hialurónico 30ml INVIMA',
     precio_venta: 59900,
     en_vitrina: true,
     destacado: true,
     fecha_agregado: '2025-02-12T09:30:00Z',
     landing_config: {
-      titular_gancho: '✨ Elimina Vellos Faciales Sin Dolor, Sin Irritación y en Segundos',
-      subtitulo_gancho: 'Cabezal hipoalergénico bañado en oro con micro-cuchillas de precisión y luz LED integrada para una piel de porcelana.',
-      oferta_etiqueta: 'PAGA 1 Y LLÉVATE ENVÍO GRATIS A TODA COLOMBIA',
+      titular_gancho: '✨ Piel Luminosa e Hidratada desde la Primera Semana con Registro INVIMA',
+      subtitulo_gancho: 'Dúo antioxidante e hidratante intensivo con Vitamina C al 10% y Ácido Hialurónico al 2% para todo tipo de piel.',
+      oferta_etiqueta: 'PAGA AL RECIBIR • REGISTRO INVIMA VIGENTE',
       precio_antes: 95000,
       beneficios_clave: [
-        'Cero dolor y cero irritación: despídete de la cera caliente y las pinzas',
-        'Luz LED de alta precisión para no dejar ni un solo vello suelto',
-        'Batería recargable USB: llévalo contigo a donde vayas',
-        'Apto para todo tipo de piel, incluso las más sensibles',
-        'Diseño discreto y elegante similar a un labial'
+        'Vitamina C al 10% para luminosidad y unificación del tono facial',
+        'Ácido Hialurónico al 2% de absorción profunda sin sensación grasosa',
+        'Registro Sanitario INVIMA NSOC18293-22CO garantizado',
+        'Apto para todo tipo de piel, uso diario mañana y noche'
       ],
-      garantia_texto: '30 días de garantía de satisfacción garantizada.',
+      garantia_texto: 'Garantía por avería o derrame en transporte con reposición inmediata.',
       contador_oferta_activo: true,
       minutos_contador: 35,
-      boton_cta_texto: '¡QUIERO MI DEPILADOR CON ENVÍO GRATIS!',
+      boton_cta_texto: '¡QUIERO MI KIT FACIAL CONTRAENTREGA!',
       faq: [
         {
-          pregunta: '¿Hace que el vello crezca más grueso?',
-          respuesta: 'No, la tecnología de micro-corte remueve el vello al nivel de la piel sin alterar el folículo ni engrosar el vello.'
+          pregunta: '¿Sirve para piel sensible?',
+          respuesta: 'Sí, su fórmula balanceada está diseñada para todo tipo de piel.'
         },
         {
-          pregunta: '¿Es recargable?',
-          respuesta: 'Sí, incluye su cable USB para cargar en cualquier puerto o cargador de celular.'
+          pregunta: '¿Cómo es la entrega?',
+          respuesta: 'Enviamos a toda Colombia en 24 a 48h con pago contraentrega.'
         }
       ],
       testimonios: [
         {
           autor: 'Carolina Herrera',
           calificacion: 5,
-          comentario: 'Es una maravilla, me depilo el bozo y las cejas en 1 minuto sin que me quede rojo.',
+          comentario: 'Me deja la piel súper hidratada y fresca. Llegó sellado y rapidísimo.',
           ciudad: 'Barranquilla'
         },
         {
           autor: 'Natalia Ríos',
           calificacion: 5,
-          comentario: 'Súper práctico y no duele nada. Lo recomiendo con los ojos cerrados.',
+          comentario: 'Excelente presentación y calidad. Lo recomiendo totalmente.',
           ciudad: 'Pereira'
         }
       ]
@@ -815,42 +845,266 @@ export const INITIAL_STORE_PRODUCTS = [
     id: 'sp-003',
     tienda_id: 'store-demo-01',
     vendedor_id: 'seller-demo-01',
-    producto_id: 'prod-002',
-    titulo_personalizado: 'Audífonos Inalámbricos Bluetooth Pro Cancelación de Ruido',
-    precio_venta: 68900,
+    producto_id: 'prod-001',
+    titulo_personalizado: 'Aspiradora Portátil UltraClean 120W Recargable USB-C',
+    precio_venta: 79900,
     en_vitrina: true,
     destacado: false,
     fecha_agregado: '2025-02-14T11:00:00Z',
     landing_config: {
-      titular_gancho: '🎧 Sonido Inmersivo con Graves Profundos y Cancelación de Ruido',
-      subtitulo_gancho: 'Disfruta de hasta 24 horas de música continua y llamadas nítidas sin cables molestos.',
-      oferta_etiqueta: 'DESCUENTO DEL 40% POR LANZAMIENTO',
-      precio_antes: 110000,
+      titular_gancho: '⚡ Mantén tu Carro y Hogar Impecables en Segundos sin Cables',
+      subtitulo_gancho: 'Succión ciclónica de 6000PA, filtro HEPA lavable y 3 boquillas para limpiar cada rincón.',
+      oferta_etiqueta: 'DESCUENTO POR LANZAMIENTO • PAGO CONTRAENTREGA',
+      precio_antes: 118000,
       beneficios_clave: [
-        'Bluetooth 5.3 de ultra baja latencia para videos y juegos',
-        'Estuche con indicador digital de porcentaje de batería',
-        'Aislamiento acústico pasivo de alto rendimiento',
-        'Controles táctiles para pausar, cambiar canciones y contestar'
+        'Potente motor de 120W con succión ciclónica de 6000PA',
+        'Incluye 3 boquillas intercambiables y filtro HEPA lavable',
+        'Batería recargable USB Tipo-C con 25 min de autonomía',
+        'Liviana y compacta para guardar en la guantera del carro'
       ],
-      garantia_texto: '60 días de garantía directa.',
+      garantia_texto: '3 meses de garantía directa por motor y batería.',
       contador_oferta_activo: true,
       minutos_contador: 40,
-      boton_cta_texto: '¡ORDENAR AUDÍFONOS CONTRAENTREGA!',
+      boton_cta_texto: '¡ORDENAR ASPIRADORA CONTRAENTREGA!',
       faq: [
         {
-          pregunta: '¿Sirven para iPhone y Android?',
-          respuesta: 'Sí, son 100% compatibles con cualquier dispositivo con Bluetooth.'
+          pregunta: '¿El filtro se puede lavar?',
+          respuesta: 'Sí, incluye filtro HEPA reutilizable y lavable con agua.'
         }
       ],
       testimonios: [
         {
           autor: 'Santiago Ospina',
           calificacion: 5,
-          comentario: 'Tienen muy buen bajo y la cajita muestra la carga exacta. Excelente compra.',
+          comentario: 'Muy potente para limpiar los asientos del carro y el teclado.',
           ciudad: 'Bucaramanga'
         }
       ]
     }
+  },
+  {
+    id: 'sp-ven-001',
+    tienda_id: 'store-demo-02',
+    vendedor_id: 'seller-ven-01',
+    producto_id: 'prod-ven-001',
+    titulo_personalizado: 'Smartwatch Serie 9 Ultra Titanium AMOLED (Llamadas + IP68)',
+    precio_venta: 38,
+    en_vitrina: true,
+    destacado: true,
+    fecha_agregado: '2025-02-15T10:00:00Z',
+    landing_config: {
+      titular_gancho: '🔥 ¡Smartwatch Serie 9 Ultra en Venezuela con Envío Express y Pago en USD/Pago Móvil!',
+      subtitulo_gancho: 'Pantalla AMOLED de 2.02", llamadas por Bluetooth y resistencia al agua IP68 con garantía directa en Caracas.',
+      oferta_etiqueta: 'DISPONIBLE PARA ENTREGA HOY EN CARACAS Y ENVÍOS MRW/TEALCA',
+      precio_antes: 55,
+      beneficios_clave: [
+        'Pantalla AMOLED HD de alta nitidez y caja de aleación de titanio',
+        'Realiza y responde llamadas desde el reloj vía Bluetooth 5.3',
+        'Carga inalámbrica rápida y resistencia al agua IP68',
+        'Aceptamos Pago Móvil BCV, Zelle, Binance USDT y efectivo USD'
+      ],
+      garantia_texto: '6 meses de garantía directa en placa y pantalla.',
+      contador_oferta_activo: true,
+      minutos_contador: 25,
+      boton_cta_texto: '¡PEDIR AHORA EN VENEZUELA!',
+      faq: [
+        {
+          pregunta: '¿Cómo se realizan los envíos al interior del país?',
+          respuesta: 'Despachamos el mismo día por MRW, Tealca o Grupo Zoom asegurado.'
+        },
+        {
+          pregunta: '¿Qué métodos de pago aceptan?',
+          respuesta: 'Pago Móvil (tasa BCV), Zelle, Binance Pay USDT y efectivo en Caracas.'
+        }
+      ],
+      testimonios: [
+        {
+          autor: 'Gabriel Mendoza',
+          calificacion: 5,
+          comentario: 'Me llegó al día siguiente por MRW Chacao. Excelente calidad y atención.',
+          ciudad: 'Caracas'
+        }
+      ]
+    }
+  },
+  {
+    id: 'sp-ven-002',
+    tienda_id: 'store-demo-02',
+    vendedor_id: 'seller-ven-01',
+    producto_id: 'prod-ven-002',
+    titulo_personalizado: 'Reflector Solar LED 200W IP67 con Sensor y Control Remoto',
+    precio_venta: 45,
+    en_vitrina: true,
+    destacado: true,
+    fecha_agregado: '2025-02-16T12:00:00Z',
+    landing_config: {
+      titular_gancho: '☀️ Ilumina tu Casa o Negocio Toda la Noche Sin Depender de Electricidad',
+      subtitulo_gancho: 'Panel solar monocristalino de alta carga, batería LiFePO4 de 15.000 mAh y protección IP67 contra lluvia.',
+      oferta_etiqueta: 'GARANTÍA DE 1 AÑO • ENVÍOS A TODA VENEZUELA',
+      precio_antes: 68,
+      beneficios_clave: [
+        'Potencia de 200W LED SMD luz fría ideal para patios y estacionamientos',
+        'Encendido automático al anochecer y control remoto incluido',
+        'Batería LiFePO4 de larga vida útil para respaldo nocturno continuo',
+        'Despacho garantizado por Tealca, MRW o motorizado en Caracas'
+      ],
+      garantia_texto: '12 meses de garantía en panel solar y batería.',
+      contador_oferta_activo: true,
+      minutos_contador: 30,
+      boton_cta_texto: '¡ORDENAR REFLECTOR SOLAR!',
+      faq: [
+        {
+          pregunta: '¿Soporta lluvia fuerte?',
+          respuesta: 'Sí, cuenta con certificación IP67 para uso continuo en exteriores.'
+        }
+      ],
+      testimonios: [
+        {
+          autor: 'Corina Bastidas',
+          calificacion: 5,
+          comentario: 'Compramos dos para la casa en Valencia y alumbran muchísimo toda la noche.',
+          ciudad: 'Valencia'
+        }
+      ]
+    }
   }
+];
+
+export const INITIAL_PLATFORM_SPLIT_CONFIG = {
+  comision_plataforma_porcentaje: 5,
+  margen_minimo_proveedor_porcentaje: 50,
+  margen_sugerido_vendedor_porcentaje: 35,
+  monto_minimo_retiro_cop: 50000,
+  monto_minimo_retiro_usd: 20,
+  dias_liquidacion: 'Martes y Viernes (Corte automático contraentrega)',
+  permite_retiros_anticipados: true,
+  costo_flete_promedio_cop: 15000,
+  costo_flete_promedio_usd: 5,
+};
+
+export const INITIAL_PAYOUT_ACCOUNTS = [
+  {
+    id: 'payout-seller-01',
+    user_id: 'seller-demo-01',
+    user_name: 'Carlos Vendedor (Colombia)',
+    user_role: 'vendedor' as const,
+    pais: 'CO' as const,
+    metodo: 'bancolombia' as const,
+    banco_nombre: 'Bancolombia',
+    tipo_cuenta: 'ahorros' as const,
+    numero_cuenta: '245-891044-12',
+    titular_nombre: 'Carlos Andrés Mendoza',
+    tipo_documento: 'CC' as const,
+    numero_documento: '1020304050',
+    telefono_contacto: '+57 312 458 9201',
+    correo_contacto: 'carlos.mendoza@tiendacol.com',
+    verificada: true,
+    fecha_actualizacion: '2025-02-15T10:00:00Z',
+  },
+  {
+    id: 'payout-prov-01',
+    user_id: 'prov-col-01',
+    user_name: 'ElectroMayorista SAS',
+    user_role: 'proveedor' as const,
+    pais: 'CO' as const,
+    metodo: 'bancolombia' as const,
+    banco_nombre: 'Bancolombia Empresarial',
+    tipo_cuenta: 'corriente' as const,
+    numero_cuenta: '031-987654-99',
+    titular_nombre: 'ElectroMayorista SAS',
+    tipo_documento: 'NIT' as const,
+    numero_documento: '901.442.810-3',
+    telefono_contacto: '+57 315 889 0011',
+    correo_contacto: 'pagos@electromayorista.com',
+    verificada: true,
+    fecha_actualizacion: '2025-02-10T12:00:00Z',
+  },
+  {
+    id: 'payout-seller-ven-01',
+    user_id: 'seller-ven-01',
+    user_name: 'María Vendedora (Caracas)',
+    user_role: 'vendedor' as const,
+    pais: 'VE' as const,
+    metodo: 'pago_movil_ve' as const,
+    banco_nombre: 'Banesco Banco Universal (0134)',
+    tipo_cuenta: 'pago_movil' as const,
+    numero_cuenta: '0414-1234567',
+    titular_nombre: 'María Elena Gómez',
+    tipo_documento: 'CI' as const,
+    numero_documento: 'V-18456789',
+    telefono_contacto: '+58 414 123 4567',
+    correo_contacto: 'maria.gomez@tiendaven.com',
+    verificada: true,
+    fecha_actualizacion: '2025-02-18T14:30:00Z',
+  },
+  {
+    id: 'payout-prov-ven-01',
+    user_id: 'prov-ven-01',
+    user_name: 'Importadora Caracas Tech C.A.',
+    user_role: 'proveedor' as const,
+    pais: 'VE' as const,
+    metodo: 'binance_usdt' as const,
+    banco_nombre: 'Binance Pay / USDT BEP-20',
+    tipo_cuenta: 'usdt_wallet' as const,
+    numero_cuenta: '0x71C...a89B (ID Binance: 29841029)',
+    titular_nombre: 'Importadora Caracas Tech C.A.',
+    tipo_documento: 'RIF' as const,
+    numero_documento: 'J-40918273-0',
+    telefono_contacto: '+58 412 998 8776',
+    correo_contacto: 'finanzas@caracastech.com',
+    verificada: true,
+    fecha_actualizacion: '2025-02-12T09:00:00Z',
+  },
+];
+
+export const INITIAL_WITHDRAWAL_REQUESTS = [
+  {
+    id: 'ret-101',
+    user_id: 'seller-demo-01',
+    user_name: 'Carlos Vendedor (Colombia)',
+    user_role: 'vendedor' as const,
+    pais: 'CO' as const,
+    monto: 340000,
+    moneda: 'COP' as const,
+    metodo: 'Bancolombia Ahorros (*4412)',
+    cuenta_destino_resumen: 'Bancolombia Ahorros No. 245-891044-12 (Carlos Andrés Mendoza - CC 1020304050)',
+    estado: 'completado' as const,
+    fecha_solicitud: '2025-02-20T10:30:00Z',
+    fecha_pago: '2025-02-21T16:00:00Z',
+    comprobante_url: 'TRANS-BC-90812458',
+    nota_admin: 'Liquidación semanal de 12 órdenes contraentrega entregadas con éxito.',
+  },
+  {
+    id: 'ret-102',
+    user_id: 'prov-col-01',
+    user_name: 'ElectroMayorista SAS',
+    user_role: 'proveedor' as const,
+    pais: 'CO' as const,
+    monto: 1850000,
+    moneda: 'COP' as const,
+    metodo: 'Bancolombia Empresarial (*6549)',
+    cuenta_destino_resumen: 'Bancolombia Corriente No. 031-987654-99 (NIT 901.442.810-3)',
+    estado: 'completado' as const,
+    fecha_solicitud: '2025-02-22T08:00:00Z',
+    fecha_pago: '2025-02-22T17:30:00Z',
+    comprobante_url: 'TRANS-BC-90822104',
+    nota_admin: 'Pago de costos mayoristas de productos despachados y recibidos por transportadora.',
+  },
+  {
+    id: 'ret-103',
+    user_id: 'seller-ven-01',
+    user_name: 'María Vendedora (Caracas)',
+    user_role: 'vendedor' as const,
+    pais: 'VE' as const,
+    monto: 95,
+    moneda: 'USD' as const,
+    metodo: 'Pago Móvil Banesco',
+    cuenta_destino_resumen: 'Pago Móvil Banesco 0414-1234567 / V-18456789 (María Gómez)',
+    estado: 'completado' as const,
+    fecha_solicitud: '2025-02-23T11:15:00Z',
+    fecha_pago: '2025-02-23T15:20:00Z',
+    comprobante_url: 'PM-BANESCO-776192',
+    nota_admin: 'Pago liquidado tasa BCV a Pago Móvil.',
+  },
 ];
 

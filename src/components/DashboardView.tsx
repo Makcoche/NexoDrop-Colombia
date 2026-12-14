@@ -19,6 +19,7 @@ import {
   Send,
   Eye,
   Store,
+  Landmark,
 } from 'lucide-react';
 
 interface Props {
@@ -37,12 +38,16 @@ export const DashboardView: React.FC<Props> = ({
   const isSupplier = currentUser?.rol === 'proveedor';
   const isAdmin = currentUser?.rol === 'admin';
 
-  // Scoped orders based on role
+  // Scoped orders based on role & active market country (prevents mixing COP and USD)
   const scopedOrders = useMemo(() => {
     if (!currentUser) return [];
-    if (currentUser.rol === 'admin' || currentUser.rol === 'soporte') return orders;
+    const byCountry = orders.filter((o) => {
+      const orderCountry = o.pais || (o.moneda === 'USD' || o.id.startsWith('ord-ven-') ? 'VE' : 'CO');
+      return orderCountry === currentCountry;
+    });
+    if (currentUser.rol === 'admin' || currentUser.rol === 'soporte') return byCountry;
     if (currentUser.rol === 'proveedor') {
-      return orders.filter(
+      return byCountry.filter(
         (o) =>
           o.proveedor_id === currentUser.id ||
           o.proveedor_id === 'prov-col-01' ||
@@ -50,28 +55,41 @@ export const DashboardView: React.FC<Props> = ({
       );
     }
     // Vendedor
-    return orders.filter(
+    return byCountry.filter(
       (o) =>
         o.vendedor_id === currentUser.id ||
         o.vendedor_id === 'seller-demo-01' ||
         o.vendedor_id === 'seller-col-01' ||
         o.vendedor_id === 'seller-ven-01'
     );
-  }, [orders, currentUser]);
+  }, [orders, currentUser, currentCountry]);
 
-  // Supplier products
+  // Supplier products scoped to active market country
   const supplierProducts = useMemo(() => {
     if (!currentUser) return [];
+    const byCountry = products.filter((p) => {
+      const prodCountry = p.pais || (p.moneda === 'USD' || p.id.startsWith('prod-ven-') ? 'VE' : 'CO');
+      return prodCountry === currentCountry;
+    });
     if (isSupplier) {
-      return products.filter(
+      return byCountry.filter(
         (p) =>
           p.proveedor_id === currentUser.id ||
           p.proveedor_id === 'prov-col-01' ||
           p.proveedor_id === 'prov-ven-01'
       );
     }
-    return products;
-  }, [products, currentUser, isSupplier]);
+    return byCountry;
+  }, [products, currentUser, isSupplier, currentCountry]);
+
+  const scopedSavedProducts = useMemo(() => {
+    return savedProducts.filter((sp) => {
+      const prod = products.find((p) => p.id === sp.producto_id);
+      if (!prod) return false;
+      const prodCountry = sp.pais || prod.pais || (prod.moneda === 'USD' || prod.id.startsWith('prod-ven-') ? 'VE' : 'CO');
+      return prodCountry === currentCountry;
+    });
+  }, [savedProducts, products, currentCountry]);
 
   // Metrics for Vendedor
   const sellerNuevos = scopedOrders.filter((o) => o.estado === 'pendiente_confirmacion').length;
@@ -83,7 +101,8 @@ export const DashboardView: React.FC<Props> = ({
 
   const totalVentas = scopedOrders.reduce((acc, curr) => acc + (curr.precio_cobrado || 0), 0);
   const totalCostosProductos = scopedOrders.reduce((acc, curr) => acc + (curr.costo_producto || 0), 0);
-  const totalFletesEstimados = scopedOrders.reduce((acc, curr) => acc + (curr.costo_envio || 15000), 0);
+  const defaultShipping = currentCountry === 'VE' ? 5 : 15000;
+  const totalFletesEstimados = scopedOrders.reduce((acc, curr) => acc + (curr.costo_envio ?? defaultShipping), 0);
   const totalComisiones = scopedOrders.reduce((acc, curr) => acc + (curr.comision_plataforma || 0), 0);
   const totalGananciaEstimada = scopedOrders.reduce((acc, curr) => acc + (curr.ganancia_estimada || 0), 0);
 
@@ -166,6 +185,13 @@ export const DashboardView: React.FC<Props> = ({
                   <span>Gestionar Mi Inventario</span>
                 </button>
                 <button
+                  onClick={() => onNavigate('payouts')}
+                  className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl border border-zinc-700 transition-all cursor-pointer"
+                >
+                  <Landmark className="w-4 h-4 text-emerald-400" />
+                  <span>Cuenta Liquidación & Retiro</span>
+                </button>
+                <button
                   onClick={() => onNavigate('orders')}
                   className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl border border-zinc-700 transition-all cursor-pointer"
                 >
@@ -181,6 +207,13 @@ export const DashboardView: React.FC<Props> = ({
                 >
                   <Store className="w-4 h-4" />
                   <span>Mi Tienda & Vitrina</span>
+                </button>
+                <button
+                  onClick={() => onNavigate('payouts')}
+                  className="flex items-center gap-2 bg-emerald-800/80 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm px-4 py-3 rounded-xl border border-emerald-600/50 transition-all cursor-pointer shadow-xs"
+                >
+                  <Landmark className="w-4 h-4 text-emerald-300" />
+                  <span>Cuentas de Retiro & Ganancias</span>
                 </button>
                 <button
                   onClick={onOpenNewOrder}
@@ -566,7 +599,7 @@ export const DashboardView: React.FC<Props> = ({
               <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
                 <h3 className="font-bold text-base text-zinc-900 flex items-center gap-2">
                   <Bookmark className="w-5 h-5 text-emerald-600" />
-                  Tus Productos Guardados ({savedProducts.length})
+                  Tus Productos Guardados ({scopedSavedProducts.length})
                 </h3>
                 <button
                   onClick={() => onNavigate('saved')}
@@ -577,10 +610,10 @@ export const DashboardView: React.FC<Props> = ({
                 </button>
               </div>
 
-              {savedProducts.length === 0 ? (
+              {scopedSavedProducts.length === 0 ? (
                 <div className="py-8 text-center text-zinc-500 text-xs">
                   <Bookmark className="w-8 h-8 text-zinc-300 mx-auto mb-2" />
-                  <p className="font-medium text-zinc-700">Aún no has guardado productos.</p>
+                  <p className="font-medium text-zinc-700">Aún no has guardado productos en {currentCountry === 'CO' ? 'Colombia' : 'Venezuela'}.</p>
                   <p className="text-[11px] text-zinc-400 mt-0.5">
                     Guarda productos del catálogo para definir tus precios de venta y margen.
                   </p>
@@ -593,7 +626,7 @@ export const DashboardView: React.FC<Props> = ({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {savedProducts.slice(0, 3).map((saved) => {
+                  {scopedSavedProducts.slice(0, 3).map((saved) => {
                     const prod = products.find((p) => p.id === saved.producto_id);
                     if (!prod) return null;
                     return (

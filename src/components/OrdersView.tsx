@@ -1,19 +1,13 @@
 import React, { useState, useMemo } from 'react';
-import { Order, OrderStatus } from '../types';
+import { Order, CountryCode } from '../types';
 import { useApp } from '../context/AppContext';
-import { formatCOP, formatDateCO, getStatusBadge } from '../utils/formatters';
+import { formatMoney, formatDateCO, getStatusBadge } from '../utils/formatters';
+import { CARRIERS_COLOMBIA, CARRIERS_VENEZUELA } from '../data/initialData';
 import {
   Package,
   PlusCircle,
   Search,
-  Filter,
-  ExternalLink,
-  Truck,
-  AlertTriangle,
-  Clock,
-  CheckCircle,
   Eye,
-  FileSpreadsheet,
 } from 'lucide-react';
 
 interface Props {
@@ -22,7 +16,7 @@ interface Props {
 }
 
 export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) => {
-  const { orders, currentRole, currentUser } = useApp();
+  const { orders, currentUser } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('todos');
@@ -41,33 +35,40 @@ export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) =
     { id: 'devuelto', label: 'Devuelto' },
   ];
 
-  // Role filtering if role is 'proveedor', show assigned orders; otherwise show user orders or all for admin/soporte
-  const visibleOrders = useMemo(() => {
+  const roleScopedOrders = useMemo(() => {
     return orders.filter((o) => {
-      // Multi-user role scope filter
       if (currentUser?.rol === 'proveedor') {
-        const isSupplierMatch =
+        return (
           o.proveedor_id === currentUser.id ||
           o.proveedor_id === 'prov-col-01' ||
-          o.proveedor_id === 'prov-ven-01';
-        if (!isSupplierMatch) return false;
-      } else if (currentUser?.rol === 'vendedor') {
-        const isSellerMatch =
+          o.proveedor_id === 'prov-ven-01'
+        );
+      }
+      if (currentUser?.rol === 'vendedor') {
+        return (
           o.vendedor_id === currentUser.id ||
           o.vendedor_id === 'seller-demo-01' ||
           o.vendedor_id === 'seller-col-01' ||
-          o.vendedor_id === 'seller-ven-01';
-        if (!isSellerMatch) return false;
+          o.vendedor_id === 'seller-ven-01'
+        );
       }
+      return true;
+    });
+  }, [orders, currentUser]);
 
+  const visibleOrders = useMemo(() => {
+    return roleScopedOrders.filter((o) => {
       // Status filter
       if (selectedStatus !== 'todos' && o.estado !== selectedStatus) {
         return false;
       }
 
       // Carrier filter
-      if (selectedCarrier !== 'todas' && o.transportadora !== selectedCarrier) {
-        return false;
+      if (selectedCarrier !== 'todas') {
+        const carrierVal = (o.transportadora || '').toLowerCase();
+        if (!carrierVal.includes(selectedCarrier.toLowerCase())) {
+          return false;
+        }
       }
 
       // Search term
@@ -85,7 +86,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) =
 
       return true;
     });
-  }, [orders, currentRole, currentUser, selectedStatus, selectedCarrier, searchTerm]);
+  }, [roleScopedOrders, selectedStatus, selectedCarrier, searchTerm]);
 
   return (
     <div className="space-y-6">
@@ -97,7 +98,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) =
             Gestión de Pedidos
           </h1>
           <p className="text-xs text-zinc-500">
-            Seguimiento de pedidos, novedades de transportadoras y liquidación estimada en pesos colombianos.
+            Seguimiento de pedidos, novedades de transportadoras y liquidación estimada para Colombia (COP) y Venezuela (USD).
           </p>
         </div>
 
@@ -131,10 +132,20 @@ export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) =
               className="text-xs p-2 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-700 focus:bg-white focus:border-emerald-600 focus:outline-hidden"
             >
               <option value="todas">Todas las transportadoras</option>
-              <option value="Coordinadora">Coordinadora</option>
-              <option value="Servientrega">Servientrega</option>
-              <option value="Interrapidísimo">Interrapidísimo</option>
-              <option value="Envia">Envia</option>
+              <optgroup label="Colombia">
+                {CARRIERS_COLOMBIA.map((c) => (
+                  <option key={c} value={c.split(' ')[0]}>
+                    {c}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Venezuela">
+                {CARRIERS_VENEZUELA.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </div>
         </div>
@@ -144,14 +155,14 @@ export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) =
           {statusFilters.map((st) => {
             const count =
               st.id === 'todos'
-                ? orders.length
-                : orders.filter((o) => o.estado === st.id).length;
+                ? roleScopedOrders.length
+                : roleScopedOrders.filter((o) => o.estado === st.id).length;
             const active = selectedStatus === st.id;
             return (
               <button
                 key={st.id}
                 onClick={() => setSelectedStatus(st.id)}
-                className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl font-medium whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${
                   active
                     ? 'bg-zinc-900 text-white font-semibold'
                     : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700'
@@ -189,7 +200,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) =
                   <th className="p-4">Orden / Fecha</th>
                   <th className="p-4">Cliente / Destino</th>
                   <th className="p-4">Producto & Cant.</th>
-                  <th className="p-4">Total Cobrado (COP)</th>
+                  <th className="p-4">Total Cobrado</th>
                   <th className="p-4">Ganancia Est.</th>
                   <th className="p-4">Estado</th>
                   <th className="p-4">Guía / Envío</th>
@@ -199,6 +210,8 @@ export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) =
               <tbody className="divide-y divide-zinc-100">
                 {visibleOrders.map((order) => {
                   const badge = getStatusBadge(order.estado);
+                  const orderCountry: CountryCode =
+                    order.pais || (order.moneda === 'USD' || order.id.startsWith('ord-ven') ? 'VE' : 'CO');
                   return (
                     <tr
                       key={order.id}
@@ -207,8 +220,11 @@ export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) =
                     >
                       {/* Order info */}
                       <td className="p-4 whitespace-nowrap">
-                        <div className="font-black text-zinc-900 group-hover:text-emerald-700">
-                          {order.numero_orden}
+                        <div className="font-black text-zinc-900 group-hover:text-emerald-700 flex items-center gap-1.5">
+                          <span>{order.numero_orden}</span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-zinc-100 text-zinc-600">
+                            {orderCountry}
+                          </span>
                         </div>
                         <div className="text-[11px] text-zinc-400 mt-0.5">
                           {formatDateCO(order.fecha_creacion)}
@@ -233,7 +249,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) =
 
                       {/* Cobro */}
                       <td className="p-4 whitespace-nowrap">
-                        <div className="font-bold text-zinc-900">{formatCOP(order.precio_cobrado)}</div>
+                        <div className="font-bold text-zinc-900">{formatMoney(order.precio_cobrado, orderCountry)}</div>
                         <span className="text-[10px] text-zinc-500 uppercase bg-zinc-100 px-1.5 py-0.5 rounded">
                           {order.metodo_pago.replace('_', ' ')}
                         </span>
@@ -241,7 +257,7 @@ export const OrdersView: React.FC<Props> = ({ onOpenNewOrder, onSelectOrder }) =
 
                       {/* Ganancia */}
                       <td className="p-4 whitespace-nowrap">
-                        <div className="font-black text-emerald-700">{formatCOP(order.ganancia_estimada)}</div>
+                        <div className="font-black text-emerald-700">{formatMoney(order.ganancia_estimada, orderCountry)}</div>
                         <div className="text-[10px] text-zinc-400">
                           {order.costo_envio_confirmado ? 'Flete liquidado' : 'Flete estimado'}
                         </div>

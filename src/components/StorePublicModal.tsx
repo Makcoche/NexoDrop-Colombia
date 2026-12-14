@@ -53,14 +53,27 @@ export const StorePublicModal: React.FC<Props> = ({
       });
   }, [storeProducts, products, searchTerm]);
 
-  const handleWhatsAppOrder = (item: { storeProduct: StoreProductItem; product: Product }) => {
-    const cleanPhone = store.whatsapp_contacto.replace(/[^0-9]/g, '');
+  const formatWhatsAppPhone = (raw: string) => {
+    const digits = raw.replace(/[^0-9]/g, '').replace(/^0+/, '');
+    const prefix = store.pais === 'VE' ? '58' : '57';
+    if (!digits) return '';
+    return digits.startsWith(prefix) ? digits : `${prefix}${digits}`;
+  };
+
+  const getWhatsAppProductUrl = (item: { storeProduct: StoreProductItem; product: Product }) => {
+    const phone = formatWhatsAppPhone(store.whatsapp_contacto);
     const title = item.storeProduct.titulo_personalizado || item.product.nombre;
     const price = formatMoney(item.storeProduct.precio_venta, store.pais);
+    const paymentLabel =
+      store.permite_contraentrega
+        ? store.pais === 'VE'
+          ? 'contraentrega o Pago Móvil'
+          : 'con pago contraentrega'
+        : 'por transferencia verificada';
     const msg = encodeURIComponent(
-      `¡Hola ${store.nombre_tienda}! Estoy interesado en comprar "${title}" por ${price} con pago contraentrega. ¿Tienen disponibilidad inmediata para despachar?`
+      `¡Hola ${store.nombre_tienda}! Estoy interesado en comprar "${title}" por ${price} ${paymentLabel}. ¿Tienen disponibilidad inmediata para despachar?`
     );
-    window.open(`https://wa.me/${cleanPhone}?text=${msg}`, '_blank');
+    return `https://wa.me/${phone}?text=${msg}`;
   };
 
   return (
@@ -119,19 +132,17 @@ export const StorePublicModal: React.FC<Props> = ({
 
               {/* Direct WhatsApp Contact Button */}
               {store.whatsapp_contacto && (
-                <button
-                  onClick={() => {
-                    const cleanPhone = store.whatsapp_contacto.replace(/[^0-9]/g, '');
-                    window.open(
-                      `https://wa.me/${cleanPhone}?text=Hola%20${encodeURIComponent(store.nombre_tienda)},%20quisiera%20hacer%20una%20consulta%20de%20sus%20productos`,
-                      '_blank'
-                    );
-                  }}
+                <a
+                  href={`https://wa.me/${formatWhatsAppPhone(store.whatsapp_contacto)}?text=${encodeURIComponent(
+                    `Hola ${store.nombre_tienda}, quisiera hacer una consulta de sus productos`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-xs px-4 py-2.5 rounded-2xl shadow-lg shadow-black/20 flex items-center gap-2 transition-transform hover:scale-103 shrink-0 cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Contactar Asesor</span>
-                </button>
+                </a>
               )}
             </div>
           </div>
@@ -141,7 +152,13 @@ export const StorePublicModal: React.FC<Props> = ({
             <div className="max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-3 text-center sm:text-left">
               <div className="flex items-center justify-center sm:justify-start gap-2 text-xs font-semibold text-zinc-700">
                 <Truck className="w-4 h-4 text-emerald-600" />
-                <span>Pago Contraentrega en tu Puerta</span>
+                <span>
+                  {store.permite_contraentrega
+                    ? store.pais === 'VE'
+                      ? 'Pago Contraentrega o Pago Móvil'
+                      : 'Pago Contraentrega en tu Puerta'
+                    : 'Envío Nacional Asegurado'}
+                </span>
               </div>
               <div className="flex items-center justify-center sm:justify-start gap-2 text-xs font-semibold text-zinc-700">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
@@ -260,13 +277,15 @@ export const StorePublicModal: React.FC<Props> = ({
                         <span>Ver Landing</span>
                       </button>
 
-                      <button
-                        onClick={() => handleWhatsAppOrder({ storeProduct, product })}
+                      <a
+                        href={getWhatsAppProductUrl({ storeProduct, product })}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="w-full py-2.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>Pedir WhatsApp</span>
-                      </button>
+                      </a>
                     </div>
                   </div>
                 ))}

@@ -27,10 +27,9 @@ export const LoginModal: React.FC<Props> = ({
   onOpenRegister,
   onLoginSuccess,
 }) => {
-  const { loginWithGoogle, selectDemoUser, registerNewUser } = useApp();
+  const { loginWithGoogle, selectDemoAccount, registerNewUser } = useApp();
 
   const [emailInput, setEmailInput] = useState('');
-  const [passwordInput, setPasswordInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -45,7 +44,7 @@ export const LoginModal: React.FC<Props> = ({
       badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
       icon: ShoppingBag,
       user: {
-        id: 'seller-col-01',
+        id: 'seller-demo-01',
         nombre: 'Carlos Gómez (Vendedor CO)',
         correo: 'carlos.gomez@vendedorcolombia.co',
         telefono: '+57 310 987 6543',
@@ -150,7 +149,7 @@ export const LoginModal: React.FC<Props> = ({
   const handleSelectDemoAccount = async (demo: typeof demoAccounts[0]) => {
     setLoading(true);
     try {
-      await registerNewUser(demo.user);
+      selectDemoAccount(demo.user);
       onLoginSuccess();
       onClose();
     } catch (e: any) {
@@ -170,10 +169,9 @@ export const LoginModal: React.FC<Props> = ({
     setLoading(true);
     setErrorMsg('');
     try {
-      // Find matching demo account or create session
       const matched = demoAccounts.find((d) => d.user.correo.toLowerCase() === emailInput.trim().toLowerCase());
       if (matched) {
-        await registerNewUser(matched.user);
+        selectDemoAccount(matched.user);
       } else {
         const isVenezuela = emailInput.includes('.ve') || emailInput.includes('ven');
         await registerNewUser({

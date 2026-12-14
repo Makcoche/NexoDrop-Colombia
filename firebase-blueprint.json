@@ -2,110 +2,128 @@
   "entities": {
     "User": {
       "title": "User",
-      "description": "User profile with role-based access for sellers, suppliers, admins, and support",
+      "description": "User profile with role-based access for sellers, suppliers, admins, and support in Colombia and Venezuela",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "nombre": { "type": "string" },
-        "correo": { "type": "string" },
-        "telefono": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nombre": { "type": "string", "maxLength": 120 },
+        "correo": { "type": "string", "maxLength": 160 },
+        "telefono": { "type": "string", "maxLength": 40 },
         "rol": { "type": "string", "enum": ["admin", "vendedor", "proveedor", "soporte"] },
-        "nombre_negocio": { "type": "string" },
+        "pais": { "type": "string", "enum": ["CO", "VE"] },
+        "documento_identidad": { "type": "string", "maxLength": 40 },
+        "nombre_negocio": { "type": "string", "maxLength": 140 },
+        "ciudad": { "type": "string", "maxLength": 100 },
         "estado": { "type": "string", "enum": ["activo", "inactivo"] },
-        "fecha_creacion": { "type": "string" }
+        "fecha_creacion": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "nombre", "correo", "rol", "estado"]
     },
     "Supplier": {
       "title": "Supplier",
-      "description": "Supplier information in Colombia",
+      "description": "Wholesaler supplier operating in Colombia or Venezuela",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "nombre_comercial": { "type": "string" },
-        "contacto": { "type": "string" },
-        "correo": { "type": "string" },
-        "telefono": { "type": "string" },
-        "ciudad": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nombre_comercial": { "type": "string", "maxLength": 160 },
+        "contacto": { "type": "string", "maxLength": 120 },
+        "correo": { "type": "string", "maxLength": 160 },
+        "telefono": { "type": "string", "maxLength": 40 },
+        "ciudad": { "type": "string", "maxLength": 100 },
+        "pais": { "type": "string", "enum": ["CO", "VE"] },
         "tiempo_despacho_horas": { "type": "number" },
         "calificacion": { "type": "number" },
         "estado": { "type": "string", "enum": ["activo", "pendiente", "inactivo"] },
-        "fecha_creacion": { "type": "string" }
+        "productos_activos_count": { "type": "number" },
+        "fecha_creacion": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "nombre_comercial", "correo", "estado"]
     },
     "Product": {
       "title": "Product",
-      "description": "Dropshipping product catalog items with supplier pricing and variants",
+      "description": "Catalog product offered by wholesalers or private seller stores with CO/VE currency and stock",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "proveedor_id": { "type": "string" },
-        "proveedor_nombre": { "type": "string" },
-        "nombre": { "type": "string" },
-        "descripcion": { "type": "string" },
-        "categoria": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "proveedor_id": { "type": "string", "maxLength": 128 },
+        "proveedor_nombre": { "type": "string", "maxLength": 160 },
+        "pais": { "type": "string", "enum": ["CO", "VE"] },
+        "moneda": { "type": "string", "enum": ["COP", "USD"] },
+        "nombre": { "type": "string", "maxLength": 180 },
+        "descripcion": { "type": "string", "maxLength": 4000 },
+        "categoria": { "type": "string", "maxLength": 80 },
         "imagenes": { "type": "array" },
         "costo_proveedor": { "type": "number" },
         "precio_sugerido": { "type": "number" },
         "inventario_disponible": { "type": "number" },
         "variantes": { "type": "array" },
-        "tiempo_despacho_estimado": { "type": "string" },
+        "tiempo_despacho_estimado": { "type": "string", "maxLength": 120 },
         "garantia_meses": { "type": "number" },
+        "condiciones_garantia": { "type": "string", "maxLength": 1000 },
+        "especificaciones": { "type": "object" },
         "estado": { "type": "string", "enum": ["activo", "pausado", "agotado"] },
-        "ultima_actualizacion_inventario": { "type": "string" },
-        "fecha_creacion": { "type": "string" }
+        "ultima_actualizacion_inventario": { "type": "string", "maxLength": 64 },
+        "fecha_creacion": { "type": "string", "maxLength": 64 },
+        "es_propio": { "type": "boolean" },
+        "tienda_id": { "type": "string", "maxLength": 128 },
+        "vendedor_id": { "type": "string", "maxLength": 128 }
       },
       "required": ["id", "proveedor_id", "nombre", "categoria", "costo_proveedor", "inventario_disponible", "estado"]
     },
     "SavedProduct": {
       "title": "SavedProduct",
-      "description": "Products bookmarked by sellers with personalized selling price and projected margins",
+      "description": "Products bookmarked by sellers with target sale price and margin projection",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "vendedor_id": { "type": "string" },
-        "producto_id": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vendedor_id": { "type": "string", "maxLength": 128 },
+        "producto_id": { "type": "string", "maxLength": 128 },
+        "pais": { "type": "string", "enum": ["CO", "VE"] },
         "precio_venta": { "type": "number" },
         "margen_estimado": { "type": "number" },
-        "notas": { "type": "string" },
-        "fecha_guardado": { "type": "string" }
+        "notas": { "type": "string", "maxLength": 1000 },
+        "fecha_guardado": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "vendedor_id", "producto_id", "precio_venta"]
     },
     "Order": {
       "title": "Order",
-      "description": "Dropshipping customer orders with complete delivery and fulfillment workflow",
+      "description": "Dropshipping customer orders with full fulfillment lifecycle across Colombia and Venezuela",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "numero_orden": { "type": "string" },
-        "vendedor_id": { "type": "string" },
-        "vendedor_nombre": { "type": "string" },
-        "proveedor_id": { "type": "string" },
-        "proveedor_nombre": { "type": "string" },
-        "producto_id": { "type": "string" },
-        "producto_nombre": { "type": "string" },
-        "variante": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "numero_orden": { "type": "string", "maxLength": 40 },
+        "pais": { "type": "string", "enum": ["CO", "VE"] },
+        "moneda": { "type": "string", "enum": ["COP", "USD"] },
+        "vendedor_id": { "type": "string", "maxLength": 128 },
+        "vendedor_nombre": { "type": "string", "maxLength": 140 },
+        "proveedor_id": { "type": "string", "maxLength": 128 },
+        "proveedor_nombre": { "type": "string", "maxLength": 160 },
+        "producto_id": { "type": "string", "maxLength": 128 },
+        "producto_nombre": { "type": "string", "maxLength": 180 },
+        "producto_imagen": { "type": "string", "maxLength": 1000 },
+        "variante": { "type": "string", "maxLength": 100 },
         "cantidad": { "type": "number" },
-        "cliente_nombre": { "type": "string" },
-        "cliente_telefono": { "type": "string" },
-        "departamento": { "type": "string" },
-        "ciudad_entrega": { "type": "string" },
-        "direccion_entrega": { "type": "string" },
+        "cliente_nombre": { "type": "string", "maxLength": 140 },
+        "cliente_telefono": { "type": "string", "maxLength": 40 },
+        "departamento": { "type": "string", "maxLength": 80 },
+        "ciudad_entrega": { "type": "string", "maxLength": 100 },
+        "direccion_entrega": { "type": "string", "maxLength": 300 },
         "precio_cobrado": { "type": "number" },
         "costo_producto": { "type": "number" },
         "costo_envio": { "type": "number" },
         "comision_plataforma": { "type": "number" },
+        "otros_costos": { "type": "number" },
         "ganancia_estimada": { "type": "number" },
-        "metodo_pago": { "type": "string" },
+        "costo_envio_confirmado": { "type": "boolean" },
+        "metodo_pago": { "type": "string", "enum": ["contraentrega", "transferencia", "tarjeta", "billetera_digital"] },
         "estado": { "type": "string", "enum": ["pendiente_confirmacion", "confirmado", "en_preparacion", "despachado", "en_transito", "entregado", "novedad", "cancelado", "devuelto"] },
-        "transportadora": { "type": "string" },
-        "numero_guia": { "type": "string" },
-        "url_seguimiento": { "type": "string" },
-        "notas": { "type": "string" },
-        "fecha_creacion": { "type": "string" },
-        "fecha_actualizacion": { "type": "string" }
+        "transportadora": { "type": "string", "maxLength": 80 },
+        "numero_guia": { "type": "string", "maxLength": 80 },
+        "url_seguimiento": { "type": "string", "maxLength": 500 },
+        "notas": { "type": "string", "maxLength": 1000 },
+        "fecha_creacion": { "type": "string", "maxLength": 64 },
+        "fecha_actualizacion": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "numero_orden", "vendedor_id", "proveedor_id", "producto_id", "cantidad", "cliente_nombre", "cliente_telefono", "direccion_entrega", "precio_cobrado", "estado"]
     },
@@ -114,14 +132,14 @@
       "description": "Audit trail log for order status mutations",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "pedido_id": { "type": "string" },
-        "estado_anterior": { "type": "string" },
-        "estado_nuevo": { "type": "string" },
-        "usuario_id": { "type": "string" },
-        "usuario_nombre": { "type": "string" },
-        "nota": { "type": "string" },
-        "fecha": { "type": "string" }
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pedido_id": { "type": "string", "maxLength": 128 },
+        "estado_anterior": { "type": "string", "maxLength": 64 },
+        "estado_nuevo": { "type": "string", "maxLength": 64 },
+        "usuario_id": { "type": "string", "maxLength": 128 },
+        "usuario_nombre": { "type": "string", "maxLength": 140 },
+        "nota": { "type": "string", "maxLength": 1000 },
+        "fecha": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "pedido_id", "estado_anterior", "estado_nuevo", "usuario_id", "fecha"]
     },
@@ -130,47 +148,175 @@
       "description": "Delivery exceptions and support tickets related to orders",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "pedido_id": { "type": "string" },
-        "tipo": { "type": "string" },
-        "descripcion": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pedido_id": { "type": "string", "maxLength": 128 },
+        "numero_orden": { "type": "string", "maxLength": 40 },
+        "tipo": { "type": "string", "maxLength": 64 },
+        "descripcion": { "type": "string", "maxLength": 2000 },
         "estado": { "type": "string", "enum": ["abierta", "en_revision", "resuelta"] },
-        "reportado_por": { "type": "string" },
-        "solucion": { "type": "string" },
-        "fecha_creacion": { "type": "string" },
-        "fecha_resolucion": { "type": "string" }
+        "reportado_por": { "type": "string", "maxLength": 120 },
+        "solucion": { "type": "string", "maxLength": 2000 },
+        "fecha_creacion": { "type": "string", "maxLength": 64 },
+        "fecha_resolucion": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "pedido_id", "tipo", "descripcion", "estado"]
+    },
+    "SellerStore": {
+      "title": "SellerStore",
+      "description": "Custom storefront configuration for each seller in Colombia or Venezuela",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vendedor_id": { "type": "string", "maxLength": 128 },
+        "nombre_tienda": { "type": "string", "maxLength": 140 },
+        "slug": { "type": "string", "maxLength": 140 },
+        "slogan": { "type": "string", "maxLength": 240 },
+        "descripcion": { "type": "string", "maxLength": 2000 },
+        "pais": { "type": "string", "enum": ["CO", "VE"] },
+        "moneda": { "type": "string", "enum": ["COP", "USD"] },
+        "color_primario": { "type": "string", "maxLength": 32 },
+        "banner_tipo": { "type": "string", "enum": ["moderno", "minimalista", "comercial"] },
+        "logo_url": { "type": "string", "maxLength": 1000 },
+        "whatsapp_contacto": { "type": "string", "maxLength": 40 },
+        "instagram_usuario": { "type": "string", "maxLength": 80 },
+        "tiktok_usuario": { "type": "string", "maxLength": 80 },
+        "politica_envio": { "type": "string", "maxLength": 500 },
+        "permite_contraentrega": { "type": "boolean" },
+        "activo": { "type": "boolean" },
+        "fecha_creacion": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "vendedor_id", "nombre_tienda", "pais", "moneda", "activo"]
+    },
+    "StoreProductItem": {
+      "title": "StoreProductItem",
+      "description": "Product showcased in a seller store with custom pricing and landing page settings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tienda_id": { "type": "string", "maxLength": 128 },
+        "vendedor_id": { "type": "string", "maxLength": 128 },
+        "producto_id": { "type": "string", "maxLength": 128 },
+        "titulo_personalizado": { "type": "string", "maxLength": 200 },
+        "precio_venta": { "type": "number" },
+        "en_vitrina": { "type": "boolean" },
+        "destacado": { "type": "boolean" },
+        "fecha_agregado": { "type": "string", "maxLength": 64 },
+        "landing_config": { "type": "object" }
+      },
+      "required": ["id", "tienda_id", "vendedor_id", "producto_id", "precio_venta", "en_vitrina", "landing_config"]
+    },
+    "PayoutAccount": {
+      "title": "PayoutAccount",
+      "description": "Verified bank, mobile payment, or digital wallet account for seller and supplier withdrawals",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128 },
+        "user_name": { "type": "string", "maxLength": 120 },
+        "user_role": { "type": "string", "enum": ["admin", "vendedor", "proveedor", "soporte"] },
+        "pais": { "type": "string", "enum": ["CO", "VE"] },
+        "metodo": { "type": "string", "maxLength": 64 },
+        "banco_nombre": { "type": "string", "maxLength": 120 },
+        "tipo_cuenta": { "type": "string", "enum": ["ahorros", "corriente", "digital", "pago_movil", "usdt_wallet", "zelle_email"] },
+        "numero_cuenta": { "type": "string", "maxLength": 140 },
+        "titular_nombre": { "type": "string", "maxLength": 140 },
+        "tipo_documento": { "type": "string", "enum": ["CC", "NIT", "CE", "RIF", "CI", "PASAPORTE"] },
+        "numero_documento": { "type": "string", "maxLength": 40 },
+        "telefono_contacto": { "type": "string", "maxLength": 40 },
+        "correo_contacto": { "type": "string", "maxLength": 160 },
+        "verificada": { "type": "boolean" },
+        "fecha_actualizacion": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "user_id", "pais", "metodo", "banco_nombre", "numero_cuenta", "titular_nombre", "numero_documento"]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Withdrawal requests submitted by sellers or suppliers and processed by admins",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user_id": { "type": "string", "maxLength": 128 },
+        "user_name": { "type": "string", "maxLength": 120 },
+        "user_role": { "type": "string", "enum": ["admin", "vendedor", "proveedor", "soporte"] },
+        "pais": { "type": "string", "enum": ["CO", "VE"] },
+        "monto": { "type": "number" },
+        "moneda": { "type": "string", "enum": ["COP", "USD"] },
+        "metodo": { "type": "string", "maxLength": 120 },
+        "cuenta_destino_resumen": { "type": "string", "maxLength": 300 },
+        "estado": { "type": "string", "enum": ["pendiente", "en_proceso", "aprobado", "completado", "rechazado"] },
+        "fecha_solicitud": { "type": "string", "maxLength": 64 },
+        "fecha_pago": { "type": "string", "maxLength": 64 },
+        "comprobante_url": { "type": "string", "maxLength": 240 },
+        "nota_admin": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "user_id", "pais", "monto", "moneda", "metodo", "estado", "fecha_solicitud"]
+    },
+    "PlatformSplitConfig": {
+      "title": "PlatformSplitConfig",
+      "description": "Global commission percentages, withdrawal minimums, and shipping rate benchmarks",
+      "type": "object",
+      "properties": {
+        "comision_plataforma_porcentaje": { "type": "number" },
+        "margen_minimo_proveedor_porcentaje": { "type": "number" },
+        "margen_sugerido_vendedor_porcentaje": { "type": "number" },
+        "monto_minimo_retiro_cop": { "type": "number" },
+        "monto_minimo_retiro_usd": { "type": "number" },
+        "dias_liquidacion": { "type": "string", "maxLength": 160 },
+        "permite_retiros_anticipados": { "type": "boolean" },
+        "costo_flete_promedio_cop": { "type": "number" },
+        "costo_flete_promedio_usd": { "type": "number" }
+      },
+      "required": ["comision_plataforma_porcentaje", "monto_minimo_retiro_cop", "monto_minimo_retiro_usd", "dias_liquidacion"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "User",
-      "description": "Stores user profiles with role attributes"
+      "description": "Stores user profiles with role and country attributes"
     },
     "/suppliers/{supplierId}": {
       "schema": "Supplier",
-      "description": "Suppliers operating on the platform"
+      "description": "Wholesaler suppliers operating in Colombia and Venezuela"
     },
     "/products/{productId}": {
       "schema": "Product",
-      "description": "Products offered by suppliers for dropshipping"
+      "description": "Wholesaler and seller-owned products with CO/VE pricing and inventory"
     },
     "/saved_products/{savedId}": {
       "schema": "SavedProduct",
-      "description": "Products saved by sellers with custom pricing"
+      "description": "Products bookmarked by sellers with custom selling prices"
     },
     "/orders/{orderId}": {
       "schema": "Order",
-      "description": "Orders created by sellers and fulfilled by suppliers"
+      "description": "Customer orders created by sellers and fulfilled by suppliers"
     },
     "/orders/{orderId}/history/{historyId}": {
       "schema": "OrderHistory",
-      "description": "Audit log for transitions in order state"
+      "description": "Audit log subcollection for transitions in order state"
     },
     "/incidents/{incidentId}": {
       "schema": "Incident",
-      "description": "Incidents and novelty tracking on orders"
+      "description": "Delivery exceptions and novelty tracking tickets on orders"
+    },
+    "/stores/{storeId}": {
+      "schema": "SellerStore",
+      "description": "Custom virtual storefronts configured by sellers"
+    },
+    "/store_products/{storeProductId}": {
+      "schema": "StoreProductItem",
+      "description": "Products exhibited in seller storefronts with landing page configs"
+    },
+    "/payout_accounts/{accountId}": {
+      "schema": "PayoutAccount",
+      "description": "Private bank, mobile payment, and wallet payout accounts per user"
+    },
+    "/withdrawal_requests/{requestId}": {
+      "schema": "WithdrawalRequest",
+      "description": "Payout withdrawal requests submitted by sellers and suppliers"
+    },
+    "/system_config/{configId}": {
+      "schema": "PlatformSplitConfig",
+      "description": "Global platform split percentage and payout rule settings"
     }
   }
 }

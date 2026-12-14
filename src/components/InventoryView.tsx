@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Product } from '../types';
+import { Product, CountryCode } from '../types';
 import { useApp } from '../context/AppContext';
-import { formatCOP, formatMoney, formatDateCO } from '../utils/formatters';
+import { formatMoney, formatDateCO } from '../utils/formatters';
 import {
   Boxes,
   Search,
@@ -154,6 +154,7 @@ export const InventoryView: React.FC = () => {
                 const isEditing = editingStockId === p.id;
                 const isLowStock = p.inventario_disponible > 0 && p.inventario_disponible < 20;
                 const isOut = p.inventario_disponible <= 0;
+                const prodCountry: CountryCode = p.pais || (p.id.startsWith('prod-ven') ? 'VE' : 'CO');
 
                 return (
                   <tr key={p.id} className="hover:bg-zinc-50/70 transition-colors">
@@ -167,7 +168,9 @@ export const InventoryView: React.FC = () => {
                         />
                         <div>
                           <div className="font-bold text-zinc-900 line-clamp-1">{p.nombre}</div>
-                          <span className="text-[10px] text-zinc-400">ID: {p.id}</span>
+                          <span className="text-[10px] text-zinc-400">
+                            {prodCountry} • ID: {p.id}
+                          </span>
                         </div>
                       </div>
                     </td>
@@ -183,13 +186,13 @@ export const InventoryView: React.FC = () => {
                       {isEditing ? (
                         <input
                           type="number"
-                          step="1000"
+                          step={prodCountry === 'VE' ? '0.5' : '1000'}
                           value={tempCost}
                           onChange={(e) => setTempCost(Number(e.target.value) || 0)}
                           className="w-24 p-1 text-xs font-bold border border-emerald-400 rounded"
                         />
                       ) : (
-                        <strong className="text-zinc-900 font-bold">{formatMoney(p.costo_proveedor, currentCountry)}</strong>
+                        <strong className="text-zinc-900 font-bold">{formatMoney(p.costo_proveedor, prodCountry)}</strong>
                       )}
                     </td>
 

@@ -17,6 +17,7 @@ import { OrderDetailModal } from './components/OrderDetailModal';
 import { NewOrderModal } from './components/NewOrderModal';
 import { RegisterModal } from './components/RegisterModal';
 import { LoginModal } from './components/LoginModal';
+import { PayoutsConfigView } from './components/PayoutsConfigView';
 import { ColombiaFlag, VenezuelaFlag } from './components/CountryFlags';
 import { Product, Order, CountryCode } from './types';
 import { ShieldCheck, Info } from 'lucide-react';
@@ -41,6 +42,17 @@ function MainApp() {
   const [orderInitialProduct, setOrderInitialProduct] = useState<Product | null>(null);
   const [orderInitialVariant, setOrderInitialVariant] = useState<string | undefined>(undefined);
   const [orderInitialPrice, setOrderInitialPrice] = useState<number | undefined>(undefined);
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (pendingOrderId) {
+      const created = orders.find((o) => o.id === pendingOrderId);
+      if (created) {
+        setSelectedOrder(created);
+        setPendingOrderId(null);
+      }
+    }
+  }, [pendingOrderId, orders]);
 
   // Auth modals state
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
@@ -72,6 +84,8 @@ function MainApp() {
     const created = orders.find((o) => o.id === orderId);
     if (created) {
       setSelectedOrder(created);
+    } else {
+      setPendingOrderId(orderId);
     }
   };
 
@@ -100,6 +114,7 @@ function MainApp() {
     suppliers: 'Directorio de Proveedores',
     inventory: 'Control de Inventario',
     reports: 'Reportes y Finanzas',
+    payouts: 'Cuentas de Retiro & Split de Ganancias',
     help: 'Centro de Ayuda',
   };
 
@@ -180,6 +195,13 @@ function MainApp() {
             {activeTab === 'inventory' && <InventoryView />}
 
             {activeTab === 'reports' && <ReportsView />}
+
+            {activeTab === 'payouts' && (
+              <PayoutsConfigView
+                onNavigateToOrders={() => setActiveTab('orders')}
+                onNavigateToCatalog={() => setActiveTab('catalog')}
+              />
+            )}
 
             {activeTab === 'help' && <HelpView />}
           </>

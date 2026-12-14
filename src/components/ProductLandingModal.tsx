@@ -38,7 +38,7 @@ export const ProductLandingModal: React.FC<Props> = ({
   onClose,
   onOrderCreated,
 }) => {
-  const { currentCountry, createOrder } = useApp();
+  const { createOrder, calculateMargin } = useApp();
   const config = storeProduct.landing_config;
 
   // Countdown timer
@@ -73,6 +73,7 @@ export const ProductLandingModal: React.FC<Props> = ({
   const [direccionEntrega, setDireccionEntrega] = useState('');
   const [notas, setNotas] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
   const [orderSuccess, setOrderSuccess] = useState<{ id: string; numero: string } | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -86,6 +87,14 @@ export const ProductLandingModal: React.FC<Props> = ({
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setCheckoutError('');
+
+    const margin = calculateMargin(
+      storeProduct.precio_venta,
+      product.costo_proveedor,
+      undefined,
+      store.pais
+    );
 
     try {
       const orderId = await createOrder({
@@ -98,32 +107,31 @@ export const ProductLandingModal: React.FC<Props> = ({
         producto_imagen: product.imagenes[0],
         variante: selectedVariant,
         cantidad: 1,
-        cliente_nombre: clienteNombre,
-        cliente_telefono: clienteTelefono,
+        pais: store.pais,
+        moneda: store.moneda || (store.pais === 'VE' ? 'USD' : 'COP'),
+        cliente_nombre: clienteNombre.trim(),
+        cliente_telefono: clienteTelefono.trim(),
         departamento,
-        ciudad_entrega: ciudadEntrega,
-        direccion_entrega: direccionEntrega,
+        ciudad_entrega: ciudadEntrega.trim(),
+        direccion_entrega: direccionEntrega.trim(),
         precio_cobrado: storeProduct.precio_venta,
         costo_producto: product.costo_proveedor,
-        costo_envio: 15000,
+        costo_envio: null,
         costo_envio_confirmado: false,
-        comision_plataforma: Math.round(storeProduct.precio_venta * 0.05),
-        ganancia_estimada:
-          storeProduct.precio_venta -
-          product.costo_proveedor -
-          15000 -
-          Math.round(storeProduct.precio_venta * 0.05),
+        comision_plataforma: margin.comisionPlataforma,
+        ganancia_estimada: margin.gananciaEstimada,
         metodo_pago: 'contraentrega',
         estado: 'pendiente_confirmacion',
-        notas: `Pedido generado desde Landing Page de ${store.nombre_tienda}. ${notas}`,
+        notas: `Pedido generado desde Landing Page de ${store.nombre_tienda}. ${notas.trim()}`.trim(),
       });
 
       setOrderSuccess({ id: orderId, numero: `ND-${orderId.slice(-4).toUpperCase()}` });
       if (onOrderCreated) {
         onOrderCreated(orderId);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error in customer checkout:', err);
+      setCheckoutError(err?.message || 'No se pudo registrar el pedido. Intenta nuevamente.');
     } finally {
       setIsSubmitting(false);
     }
@@ -139,13 +147,13 @@ export const ProductLandingModal: React.FC<Props> = ({
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
-  const handleWhatsAppRedirect = () => {
+  const whatsappConfirmUrl = (() => {
     const cleanPhone = store.whatsapp_contacto.replace(/[^0-9]/g, '');
     const message = encodeURIComponent(
-      `¡Hola ${store.nombre_tienda}! Acabo de hacer el pedido #${orderSuccess?.numero || ''} de "${storeProduct.titulo_personalizado || product.nombre}" con pago contraentrega en ${ciudadEntrega}. Mi nombre es ${clienteNombre}. ¿Me confirman el despacho por favor?`
+      `¡Hola ${store.nombre_tienda}! Acabo de hacer el pedido #${orderSuccess?.numero || ''} de "${storeProduct.titulo_personalizado || product.nombre}" en ${ciudadEntrega}. Mi nombre es ${clienteNombre}. ¿Me confirman el despacho por favor?`
     );
-    window.open(`https://wa.me/${cleanPhone}?text=${message}`, '_blank');
-  };
+    return `https://wa.me/${cleanPhone}?text=${message}`;
+  })();
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-sm flex justify-center p-0 sm:p-4">
@@ -245,7 +253,11 @@ export const ProductLandingModal: React.FC<Props> = ({
                 <div className="absolute bottom-4 left-4 right-4 bg-zinc-950/85 backdrop-blur-md text-white p-3 rounded-2xl flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
                     <Truck className="w-4 h-4 text-emerald-400" />
-                    <span>Envío Nacional con Pago Contraentrega</span>
+                    <span>
+                      {store.pais === 'VE'
+                        ? 'Envío Nacional (MRW / Tealca / Zoom) • Pago Móvil o Efectivo'
+                        : 'Envío Nacional con Pago Contraentrega'}
+                    </span>
                   </div>
                   <span className="font-bold text-amber-300 flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5" /> 24-48h
@@ -397,16 +409,23 @@ export const ProductLandingModal: React.FC<Props> = ({
                       </p>
                     </div>
 
-                    <button
-                      onClick={handleWhatsAppRedirect}
+                    <a
+                      href={whatsappConfirmUrl}
+                      target="_blank"
+                      rel="noreferrer"
                       className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm rounded-2xl shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-transform hover:scale-102 cursor-pointer"
                     >
                       <MessageCircle className="w-5 h-5" />
                       <span>Confirmar Despacho por WhatsApp Ahora</span>
-                    </button>
+                    </a>
                   </div>
                 ) : (
                   <form onSubmit={handleCheckoutSubmit} className="space-y-4">
+                    {checkoutError && (
+                      <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold">
+                        {checkoutError}
+                      </div>
+                    )}
                     <div>
                       <label className="block text-xs font-bold text-zinc-800 mb-1">
                         Nombre completo de quien recibe *

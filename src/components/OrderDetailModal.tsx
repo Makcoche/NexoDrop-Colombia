@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
-import { Order, OrderStatus, Incident } from '../types';
+import { Order, OrderStatus, Incident, CountryCode } from '../types';
 import { useApp } from '../context/AppContext';
-import { formatCOP, formatDateCO, getStatusBadge } from '../utils/formatters';
-import { CARRIERS_COLOMBIA } from '../data/initialData';
+import { formatMoney, formatDateCO, getStatusBadge } from '../utils/formatters';
+import { CARRIERS_COLOMBIA, CARRIERS_VENEZUELA } from '../data/initialData';
 import {
   X,
   Package,
   Truck,
-  MapPin,
   Phone,
   User,
   History,
@@ -15,7 +14,6 @@ import {
   ExternalLink,
   CheckCircle2,
   Clock,
-  ArrowRight,
   ShieldAlert,
 } from 'lucide-react';
 
@@ -29,19 +27,33 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
     updateOrderStatus,
     orderHistory,
     currentUser,
-    currentRole,
     addIncident,
     incidents,
     resolveIncident,
   } = useApp();
 
+  const orderCountry: CountryCode =
+    order.pais || (order.moneda === 'USD' || order.id.startsWith('ord-ven') ? 'VE' : 'CO');
+  const isVE = orderCountry === 'VE';
+  const baseCarriers = isVE ? CARRIERS_VENEZUELA : CARRIERS_COLOMBIA;
+  const carrierOptions =
+    order.transportadora && !baseCarriers.includes(order.transportadora)
+      ? [order.transportadora, ...baseCarriers]
+      : baseCarriers;
+
   const [nuevoEstado, setNuevoEstado] = useState<OrderStatus>(order.estado);
   const [notaEstado, setNotaEstado] = useState('');
-  const [transportadora, setTransportadora] = useState(order.transportadora || 'Coordinadora Mercantil');
+  const [transportadora, setTransportadora] = useState(
+    order.transportadora || baseCarriers[0]
+  );
   const [numeroGuia, setNumeroGuia] = useState(order.numero_guia || '');
   const [urlSeguimiento, setUrlSeguimiento] = useState(order.url_seguimiento || '');
   const [costoEnvioReal, setCostoEnvioReal] = useState<string>(
-    order.costo_envio ? String(order.costo_envio) : '15000'
+    order.costo_envio !== null && order.costo_envio !== undefined
+      ? String(order.costo_envio)
+      : isVE
+      ? '5'
+      : '15000'
   );
 
   // Incident form toggle
@@ -57,6 +69,13 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
   const historyItems = orderHistory[order.id] || [];
   const relatedIncidents = incidents.filter((i) => i.pedido_id === order.id);
   const badge = getStatusBadge(order.estado);
+
+  const whatsappDigits = (() => {
+    const digits = order.cliente_telefono.replace(/\D/g, '');
+    if (digits.startsWith('57') || digits.startsWith('58')) return digits;
+    if (isVE && digits.startsWith('0')) return `58${digits.slice(1)}`;
+    return `${isVE ? '58' : '57'}${digits}`;
+  })();
 
   const statusOptions: { value: OrderStatus; label: string }[] = [
     { value: 'pendiente_confirmacion', label: '1. Pendiente confirmación' },
@@ -77,7 +96,7 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
         transportadora,
         numero_guia: numeroGuia.trim() || undefined,
         url_seguimiento: urlSeguimiento.trim() || undefined,
-        costo_envio: Number(costoEnvioReal) || 15000,
+        costo_envio: Number(costoEnvioReal) || (isVE ? 5 : 15000),
       });
       setNotaEstado('');
     } catch (e) {
@@ -158,7 +177,7 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
             <div className="p-4 bg-zinc-50 border border-zinc-200 rounded-xl space-y-3">
               <h4 className="text-xs font-bold text-zinc-800 uppercase tracking-wider flex items-center gap-2">
                 <User className="w-4 h-4 text-emerald-700" />
-                Destinatario y Envío (Colombia)
+                Destinatario y Envío ({isVE ? 'Venezuela' : 'Colombia'})
               </h4>
 
               <div className="text-xs space-y-2">
@@ -169,7 +188,7 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
                 <div className="flex justify-between border-b border-zinc-200/60 pb-1.5">
                   <span className="text-zinc-500">Teléfono:</span>
                   <a
-                    href={`https://wa.me/57${order.cliente_telefono.replace(/\D/g, '')}`}
+                    href={`https://wa.me/${whatsappDigits}`}
                     target="_blank"
                     rel="noreferrer"
                     className="text-emerald-700 font-semibold hover:underline flex items-center gap-1"
@@ -179,7 +198,7 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
                   </a>
                 </div>
                 <div className="flex justify-between border-b border-zinc-200/60 pb-1.5">
-                  <span className="text-zinc-500">Ciudad / Dpto:</span>
+                  <span className="text-zinc-500">{isVE ? 'Ciudad / Estado:' : 'Ciudad / Dpto:'}</span>
                   <span className="text-zinc-900 font-medium">
                     {order.ciudad_entrega}, {order.departamento}
                   </span>
@@ -201,7 +220,7 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
             <div className="p-4 bg-zinc-50 border border-zinc-200 rounded-xl space-y-3">
               <h4 className="text-xs font-bold text-zinc-800 uppercase tracking-wider flex items-center gap-2">
                 <Package className="w-4 h-4 text-emerald-700" />
-                Producto y Liquidación (COP)
+                Producto y Liquidación ({isVE ? 'USD' : 'COP'})
               </h4>
 
               <div className="flex gap-3 items-center border-b border-zinc-200/60 pb-3">
@@ -226,7 +245,7 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
               <div className="text-xs space-y-1.5">
                 <div className="flex justify-between text-zinc-700">
                   <span>Total cobrado al cliente:</span>
-                  <strong className="text-zinc-900">{formatCOP(order.precio_cobrado)}</strong>
+                  <strong className="text-zinc-900">{formatMoney(order.precio_cobrado, orderCountry)}</strong>
                 </div>
                 <div className="flex justify-between text-zinc-500">
                   <span>Método de pago:</span>
@@ -236,7 +255,7 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
                 </div>
                 <div className="flex justify-between text-zinc-500">
                   <span>Costo del producto:</span>
-                  <span>- {formatCOP(order.costo_producto)}</span>
+                  <span>- {formatMoney(order.costo_producto, orderCountry)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-500">
                   <span>
@@ -245,15 +264,21 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
                       <span className="text-[10px] text-amber-700 font-semibold ml-1">(Orientativo)</span>
                     )}
                   </span>
-                  <span>- {formatCOP(order.costo_envio)}</span>
+                  <span>
+                    {order.costo_envio !== null && order.costo_envio !== undefined
+                      ? `- ${formatMoney(order.costo_envio, orderCountry)}`
+                      : 'Por confirmar'}
+                  </span>
                 </div>
                 <div className="flex justify-between text-zinc-500">
                   <span>Comisión plataforma:</span>
-                  <span>- {formatCOP(order.comision_plataforma)}</span>
+                  <span>- {formatMoney(order.comision_plataforma, orderCountry)}</span>
                 </div>
                 <div className="flex justify-between items-center pt-2 border-t border-zinc-200 font-bold">
                   <span className="text-emerald-950">Ganancia estimada neta:</span>
-                  <span className="text-emerald-700 font-black text-base">{formatCOP(order.ganancia_estimada)}</span>
+                  <span className="text-emerald-700 font-black text-base">
+                    {formatMoney(order.ganancia_estimada, orderCountry)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -263,7 +288,7 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
           <div className="p-4 bg-blue-50/50 border border-blue-200 rounded-xl space-y-3">
             <h4 className="text-xs font-bold text-blue-950 uppercase tracking-wider flex items-center gap-2">
               <Truck className="w-4 h-4 text-blue-700" />
-              Gestión de Guía y Transportadora
+              Gestión de Guía y Transportadora ({isVE ? 'Venezuela' : 'Colombia'})
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -274,7 +299,7 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
                   onChange={(e) => setTransportadora(e.target.value)}
                   className="w-full text-xs p-2 bg-white border border-zinc-200 rounded-lg focus:border-blue-600 focus:outline-hidden"
                 >
-                  {CARRIERS_COLOMBIA.map((c) => (
+                  {carrierOptions.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -286,7 +311,7 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
                 <label className="block text-xs font-semibold text-zinc-700 mb-1">Número de Guía:</label>
                 <input
                   type="text"
-                  placeholder="Ej. 71092834510"
+                  placeholder={isVE ? 'Ej. MRW-98127345' : 'Ej. 71092834510'}
                   value={numeroGuia}
                   onChange={(e) => setNumeroGuia(e.target.value)}
                   className="w-full text-xs p-2 bg-white border border-zinc-200 rounded-lg focus:border-blue-600 focus:outline-hidden font-mono"
@@ -294,10 +319,12 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1">Costo Flete Confirmado (COP):</label>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1">
+                  Costo Flete Confirmado ({isVE ? 'USD' : 'COP'}):
+                </label>
                 <input
                   type="number"
-                  step="500"
+                  step={isVE ? '0.5' : '500'}
                   value={costoEnvioReal}
                   onChange={(e) => setCostoEnvioReal(e.target.value)}
                   className="w-full text-xs p-2 bg-white border border-zinc-200 rounded-lg focus:border-blue-600 focus:outline-hidden font-bold"
@@ -310,7 +337,11 @@ export const OrderDetailModal: React.FC<Props> = ({ order, onClose }) => {
               <div className="flex gap-2">
                 <input
                   type="url"
-                  placeholder="https://coordinadora.com/rastreo/?guia=..."
+                  placeholder={
+                    isVE
+                      ? 'https://tealca.com/rastreo/?guia=...'
+                      : 'https://coordinadora.com/rastreo/?guia=...'
+                  }
                   value={urlSeguimiento}
                   onChange={(e) => setUrlSeguimiento(e.target.value)}
                   className="w-full text-xs p-2 bg-white border border-zinc-200 rounded-lg focus:border-blue-600 focus:outline-hidden text-zinc-700"

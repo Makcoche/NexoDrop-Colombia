@@ -34,21 +34,30 @@ export const AddToStoreModal: React.FC<Props> = ({ product, onClose, onSuccess }
   } = useApp();
 
   const sellerStore = getSellerStore();
+  const prodCountry: CountryCode =
+    sellerStore?.pais || product.pais || (product.id.startsWith('prod-ven') ? 'VE' : currentCountry);
+  const isVE = prodCountry === 'VE';
 
-  const suggestedPrice = product.precio_sugerido || Math.round(product.costo_proveedor * 1.8);
+  const suggestedPrice =
+    product.precio_sugerido ||
+    (isVE ? Math.round(product.costo_proveedor * 1.8 * 100) / 100 : Math.round(product.costo_proveedor * 1.8));
   const [precioVenta, setPrecioVenta] = useState<number>(suggestedPrice);
   const [customTitle, setCustomTitle] = useState(product.nombre);
   const [createLanding, setCreateLanding] = useState(true);
   const [headline, setHeadline] = useState(
-    `🔥 ¡${product.nombre} Ahora con Descuento y Pago Contraentrega al Recibir!`
+    isVE
+      ? `🔥 ¡${product.nombre} Disponible en Venezuela con Envío Express!`
+      : `🔥 ¡${product.nombre} Ahora con Descuento y Pago Contraentrega al Recibir!`
   );
   const [offerTag, setOfferTag] = useState(
-    'OFERTA ESPECIAL POR TIEMPO LIMITADO • ENVÍO CONTRAENTREGA'
+    isVE
+      ? 'OFERTA ESPECIAL POR TIEMPO LIMITADO • MRW / TEALCA / ZOOM'
+      : 'OFERTA ESPECIAL POR TIEMPO LIMITADO • ENVÍO CONTRAENTREGA'
   );
   const [saving, setSaving] = useState(false);
   const [successId, setSuccessId] = useState<string | null>(null);
 
-  const margin = calculateMargin(precioVenta, product.costo_proveedor, 15000);
+  const margin = calculateMargin(precioVenta, product.costo_proveedor, undefined, prodCountry);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,8 +70,10 @@ export const AddToStoreModal: React.FC<Props> = ({ product, onClose, onSuccess }
         const defaultName = currentUser?.nombre_negocio || `Tienda de ${currentUser?.nombre || 'Vendedor'}`;
         tiendaId = await createOrUpdateStore({
           nombre_tienda: defaultName,
-          pais: currentUser?.pais || currentCountry,
-          slogan: 'Novedades y tecnología con pago contraentrega garantizado',
+          pais: prodCountry,
+          slogan: isVE
+            ? 'Novedades y tecnología con envíos asegurados por MRW, Tealca y Zoom'
+            : 'Novedades y tecnología con pago contraentrega garantizado',
         });
       }
 
@@ -70,9 +81,11 @@ export const AddToStoreModal: React.FC<Props> = ({ product, onClose, onSuccess }
         ? {
             titular_gancho: headline,
             oferta_etiqueta: offerTag,
-            precio_antes: Math.round(precioVenta * 1.35),
+            precio_antes: isVE ? Math.round(precioVenta * 1.35 * 100) / 100 : Math.round(precioVenta * 1.35),
             beneficios_clave: [
-              'Pago seguro contraentrega: pagas en efectivo cuando el paquete llegue a tus manos',
+              isVE
+                ? 'Pago Móvil BCV, Zelle, Binance Pay USDT o efectivo en entrega local'
+                : 'Pago seguro contraentrega: pagas en efectivo cuando el paquete llegue a tus manos',
               `Garantía directa de ${product.garantia_meses} meses con reposición inmediata`,
               `Despacho express estimado: ${product.tiempo_despacho_estimado}`,
               'Producto 100% original verificado en bodega mayorista',
@@ -82,7 +95,7 @@ export const AddToStoreModal: React.FC<Props> = ({ product, onClose, onSuccess }
               `Garantía oficial de ${product.garantia_meses} meses respaldada por bodega.`,
             contador_oferta_activo: true,
             minutos_contador: 30,
-            boton_cta_texto: '¡QUIERO PEDIRLO CON PAGO CONTRAENTREGA!',
+            boton_cta_texto: isVE ? '¡QUIERO PEDIRLO AHORA!' : '¡QUIERO PEDIRLO CON PAGO CONTRAENTREGA!',
           }
         : {};
 
@@ -142,14 +155,14 @@ export const AddToStoreModal: React.FC<Props> = ({ product, onClose, onSuccess }
             />
             <div className="flex-1 min-w-0">
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                Mayorista: {product.proveedor_nombre}
+                Mayorista: {product.proveedor_nombre} ({prodCountry})
               </span>
               <h3 className="font-bold text-xs sm:text-sm text-zinc-900 truncate mt-1">
                 {product.nombre}
               </h3>
               <div className="flex items-center gap-3 text-xs text-zinc-500 mt-0.5">
                 <span>
-                  Costo: <strong className="text-zinc-800">{formatMoney(product.costo_proveedor, currentCountry)}</strong>
+                  Costo: <strong className="text-zinc-800">{formatMoney(product.costo_proveedor, prodCountry)}</strong>
                 </span>
                 <span>•</span>
                 <span className="text-emerald-700 font-semibold">
@@ -162,20 +175,20 @@ export const AddToStoreModal: React.FC<Props> = ({ product, onClose, onSuccess }
           {/* Pricing & Margin Calculator */}
           <div className="space-y-2">
             <label className="block text-xs font-bold text-zinc-800">
-              Tu Precio de Venta al Público ({currentCountry === 'CO' ? 'COP' : 'USD'})
+              Tu Precio de Venta al Público ({isVE ? 'USD' : 'COP'})
             </label>
             <div className="relative">
               <input
                 type="number"
                 min={product.costo_proveedor}
-                step={currentCountry === 'CO' ? '500' : '1'}
+                step={isVE ? '0.5' : '500'}
                 value={precioVenta}
                 onChange={(e) => setPrecioVenta(Number(e.target.value))}
                 className="w-full text-base font-extrabold text-zinc-900 p-3 bg-zinc-50 border border-zinc-300 rounded-2xl focus:bg-white focus:border-emerald-600 focus:outline-hidden"
                 required
               />
               <span className="absolute right-4 top-3 text-xs font-bold text-zinc-400">
-                {currentCountry === 'CO' ? 'COP ($)' : 'USD ($)'}
+                {isVE ? 'USD ($)' : 'COP ($)'}
               </span>
             </div>
 
@@ -184,19 +197,19 @@ export const AddToStoreModal: React.FC<Props> = ({ product, onClose, onSuccess }
               <div>
                 <p className="text-[10px] text-emerald-800 font-medium">Costo Mayorista</p>
                 <p className="text-xs font-bold text-zinc-800 mt-0.5">
-                  {formatMoney(product.costo_proveedor, currentCountry)}
+                  {formatMoney(product.costo_proveedor, prodCountry)}
                 </p>
               </div>
               <div>
                 <p className="text-[10px] text-emerald-800 font-medium">Envío + Plataforma</p>
                 <p className="text-xs font-bold text-zinc-800 mt-0.5">
-                  {formatMoney(margin.envio + margin.comisionPlataforma, currentCountry)}
+                  {formatMoney(margin.envio + margin.comisionPlataforma, prodCountry)}
                 </p>
               </div>
               <div>
                 <p className="text-[10px] text-emerald-900 font-bold">Tu Ganancia Neta</p>
                 <p className="text-xs font-black text-emerald-700 mt-0.5">
-                  +{formatMoney(margin.gananciaEstimada, currentCountry)} ({margin.margenPorcentaje}%)
+                  +{formatMoney(margin.gananciaEstimada, prodCountry)} ({margin.margenPorcentaje}%)
                 </p>
               </div>
             </div>

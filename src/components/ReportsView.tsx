@@ -20,23 +20,27 @@ export const ReportsView: React.FC = () => {
 
   const scopedOrders = useMemo(() => {
     if (!currentUser) return [];
-    if (currentUser.rol === 'admin' || currentUser.rol === 'soporte') return orders;
+    const byCountry = orders.filter((o) => {
+      const orderCountry = o.pais || (o.moneda === 'USD' || o.id.startsWith('ord-ven-') ? 'VE' : 'CO');
+      return orderCountry === currentCountry;
+    });
+    if (currentUser.rol === 'admin' || currentUser.rol === 'soporte') return byCountry;
     if (currentUser.rol === 'proveedor') {
-      return orders.filter(
+      return byCountry.filter(
         (o) =>
           o.proveedor_id === currentUser.id ||
           o.proveedor_id === 'prov-col-01' ||
           o.proveedor_id === 'prov-ven-01'
       );
     }
-    return orders.filter(
+    return byCountry.filter(
       (o) =>
         o.vendedor_id === currentUser.id ||
         o.vendedor_id === 'seller-demo-01' ||
         o.vendedor_id === 'seller-col-01' ||
         o.vendedor_id === 'seller-ven-01'
     );
-  }, [orders, currentUser]);
+  }, [orders, currentUser, currentCountry]);
 
   const totalPedidos = scopedOrders.length;
   const entregados = scopedOrders.filter((o) => o.estado === 'entregado').length;
